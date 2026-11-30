@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.4.0",date:"2026-11-30",title:"Planification rapide des rendez-vous",items:["Déplacement des rendez-vous par glisser-déposer dans Horaire et le calendrier du dashboard.","Conservation de l’heure et de la durée, avec confirmation du déplacement.","Protection des travaux terminés et des modifications simultanées."]},
 {version:"1.3.0",date:"2026-11-30",title:"Pourboires sur les factures",items:["Enregistrement des pourboires volontaires sur les factures payées.","Affichage du pourboire et du total encaissé sur la facture imprimée.","Intégration aux profits et aux statistiques, sans modifier les taxes ni le solde."]},
 {version:"1.2.0",date:"2026-11-30",title:"Personnalisation de l’apparence",items:["Logo agrandi et déplacé au-dessus du menu.","Choix du logo et du fond d’écran dans les paramètres, avec réglage de visibilité.","Préférences indépendantes par compte et garage, enregistrées sur l’appareil."]},
 {version:"1.1.1",date:"2026-11-30",title:"Historique des mises à jour",items:["Ajout du numéro de version dans le menu latéral.","Consultation des nouveautés et des versions précédentes directement dans le logiciel."]},
