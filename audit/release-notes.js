@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.8.0",date:"2026-11-30",title:"Interface mobile",items:["Menu rétractable et accès permanent à la minuterie sur téléphone.","Adaptation des tableaux, formulaires, fenêtres et calendriers aux petits écrans, sans refonte du bureau."]},
 {version:"1.7.1",date:"2026-11-30",title:"Simplification des dépenses",items:["Retrait de la section de sous-traitance devenue redondante avec le module Fournisseurs.","Conservation des données historiques et des statistiques financières existantes."]},
 {version:"1.7.0",date:"2026-11-30",title:"Statistiques financières",items:["Périodes année à ce jour (YTD), mois, année et historique complet.","Comparaison des ventes et profits avec la période précédente et affichage du solde à encaisser.","Graphique existant conservé avec affichage des pertes en rouge sous zéro."]},
 {version:"1.6.3",date:"2026-11-30",title:"Lisibilité des descriptions",items:["Conservation des retours à la ligne dans les listes de bons de travail et les détails des calendriers.","Présentation plus compacte des actions de rendez-vous et aperçu des travaux sur le Dashboard."]},
