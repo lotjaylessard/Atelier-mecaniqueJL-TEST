@@ -1830,9 +1830,9 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #page-schedule .jl-schedule-month-grid[data-weeks="6"] .jl-schedule-more{line-height:13px;flex:0 0 auto}
 #page-schedule .jl-schedule-day[data-outside="true"]{background:rgba(128,128,128,.035);cursor:default;opacity:.36}
 #page-schedule .jl-schedule-day[data-today="true"]{border-color:#e2af36}
-#page-schedule .jl-schedule-draggable{cursor:grab}
-#page-schedule .jl-schedule-draggable:active{cursor:grabbing}
-#page-schedule .jl-schedule-day.jl-schedule-drop-target{outline:2px dashed #75b6ff;outline-offset:-3px;background:rgba(93,169,255,.15)}
+#page-schedule .jl-schedule-draggable,#page-dashboard .jl-schedule-draggable{cursor:grab}
+#page-schedule .jl-schedule-draggable:active,#page-dashboard .jl-schedule-draggable:active{cursor:grabbing}
+#page-schedule .jl-schedule-day.jl-schedule-drop-target,#page-dashboard .jl-calendar-day.jl-schedule-drop-target{outline:2px dashed #75b6ff;outline-offset:-3px;background:rgba(93,169,255,.15)}
 #page-schedule .jl-schedule-day[data-selected="true"]{outline:2px solid #75b6ff;outline-offset:-2px;background:rgba(93,169,255,.08)}
 #page-schedule .jl-schedule-mini{min-height:0;line-height:12px;padding-top:1px;padding-bottom:1px}
 #page-schedule .jl-schedule-day-button{border:0;background:transparent;text-align:left;color:inherit;cursor:pointer;padding:0;font-size:12px;font-weight:700}
@@ -14806,7 +14806,7 @@ function jlScheduleDragBind(el,q){
   });
   el.addEventListener("dragend",jlScheduleDragClear);
 }
-function jlScheduleDropBind(cell,date){
+function jlScheduleDropBind(cell,date,quotes=()=>jlScheduleQuotes){
   const allowed=()=>jlScheduleDrag&&jlScheduleDrag.date!==date&&jlScheduleDrag.garage===ACTIVE_GARAGE_ID&&!jlAppointmentBusy&&CLOUD_DATA_READY;
   cell.addEventListener("dragover",e=>{
     if(!allowed()||!e.dataTransfer)return;
@@ -14821,7 +14821,7 @@ function jlScheduleDropBind(cell,date){
     e.preventDefault();e.stopPropagation();
     const drag=jlScheduleDrag;
     jlScheduleDragClear();
-    const q=jlScheduleQuotes.find(q=>String(q.id)===drag.id);
+    const q=quotes().find(q=>String(q.id)===drag.id);
     if(!q||jlQuoteCompleted(q)||q.content?.appointment?.date!==drag.date)return;
     jlAppointmentOpen(q);
     const box=document.getElementById("jlAppointmentDialog");
@@ -15898,13 +15898,14 @@ function jlDayAgendaRender(){
     const description=document.createElement("span");description.style.display="block";
     description.textContent=[q.content.vehicleLabel,q.content.description].filter(Boolean).join(" · ");
     open.append(title,description);
+    jlScheduleDragBind(open,q);
     open.addEventListener("click",()=>jlAppointmentOpen(q));
     const actions=document.createElement("div");actions.className="jl-appointment-row-actions";
     const edit=document.createElement("button");edit.type="button";edit.className="ghost";
     edit.textContent="Modifier / annuler";edit.addEventListener("click",()=>jlAppointmentOpen(q));
     const quote=document.createElement("button");quote.type="button";quote.className="ghost";
     quote.textContent="Soumission";quote.addEventListener("click",()=>jlDashboardOpenQuote(q.id));
-    actions.append(edit,quote);row.append(time,open,actions);appointments.append(row);
+    if(jlQuoteCompleted(q))actions.append(quote);else actions.append(edit,quote);row.append(time,open,actions);appointments.append(row);
   }
   const events=document.getElementById("jlDayAgendaEvents");events.replaceChildren();
   for(const e of jlCalendarEventsFor(date)){
@@ -16037,6 +16038,7 @@ function jlCalendarRender(){
     const date=new Date(start);date.setDate(date.getDate()+n);
     const key=jlCalendarISO(date);
     const day=document.createElement("div");day.className="jl-calendar-day";
+    jlScheduleDropBind(day,key,()=>jlCalendarQuotes);
     day.dataset.today=String(key===today);
     const heading=document.createElement("button");
     heading.type="button";heading.className="jl-calendar-day-open";
@@ -16082,6 +16084,7 @@ function jlCalendarRender(){
       event.title=String(q.quote_number||"SO")+" · "+description+
         " · "+String(q.content.vehicleLabel||"")+" · "+String(ap.durationMinutes||60)+" min"+
         (q.status==="converted"?" · BT créé":"");
+      jlScheduleDragBind(event,q);
       event.addEventListener("click",()=>jlAppointmentOpen(q));
       day.append(event);
     }
