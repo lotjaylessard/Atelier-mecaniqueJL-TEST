@@ -6,6 +6,8 @@ const code=extract('let jlAppointmentBusy=false;','function jlScheduleDayRender(
 const fixture=`
 let ACTIVE_GARAGE_ID='g1',CLOUD_DATA_READY=true, dashboardQuoteCheckAt=1, writes=0, rejectCAS=false;
 let stored={id:'q1',garage_id:'g1',status:'sent',version:3,content:{approvalConfirmedAt:'yes',clientName:'A',appointment:{date:'2026-11-13',time:'09:15',durationMinutes:90,extra:'keep'}}};
+const blocker={id:'q3',status:'sent',content:{approvalConfirmedAt:'yes',clientName:'Conflict client',appointment:{date:'2026-11-19',time:'10:00',durationMinutes:60}}};
+let allowOverlap=false,confirmCalls=0;window.confirm=()=>{confirmCalls++;return allowOverlap};
 const completed={id:'q2',status:'converted',content:{approvalConfirmedAt:'yes',clientName:'B',appointment:{date:'2026-11-13',time:'10:00',durationMinutes:60}}};
 let jlScheduleQuotes=[structuredClone(stored),completed],jlScheduleSelected='',jlCalendarQuotes=[structuredClone(stored),completed];
 function jlCalendarStart(){return new Date(2026,10,8)}
@@ -24,7 +26,7 @@ async function jlScheduleLoad(){jlScheduleQuotes=[structuredClone(stored),comple
 async function dashboardRefreshPendingQuotes(){jlCalendarQuotes=[structuredClone(stored),completed];jlCalendarRender()}
 window.garageSupabase={auth:{getUser:async()=>({data:{user:{id:'u'}}})},from(table){
  if(table!=='garage_quotes')throw Error('Wrong table');let patch=null;const filters={};
- return {select(){return this},eq(k,v){filters[k]=v;return this},update(p){patch=p;return this},async maybeSingle(){
+ return {select(){return this},in(){return this},order(){return this},async range(){return {data:[structuredClone(stored),completed,blocker]}},eq(k,v){filters[k]=v;return this},update(p){patch=p;return this},async maybeSingle(){
  if(filters.id!==stored.id||filters.garage_id!==stored.garage_id)return {data:null};
  if(!patch)return {data:structuredClone(stored)};
  if(rejectCAS||filters.version!==stored.version||filters.status!==stored.status)return {data:null};
@@ -55,7 +57,12 @@ const weeklySource=week[5].querySelector('.jl-calendar-appointment');
 assert(weeklySource.draggable&&!week[5].querySelectorAll('.jl-calendar-appointment')[1].draggable,'weekly draggable guard');
 const weeklyDT=new DataTransfer();emit(weeklySource,'dragstart',weeklyDT);emit(week[6],'dragover',weeklyDT);assert(week[6].classList.contains('jl-schedule-drop-target'),'weekly highlight');emit(week[6],'drop',weeklyDT);
 assert(box().querySelector('#jlAppointmentDate').value==='2026-11-14','weekly destination');box().querySelector('#jlAppointmentClose').click();assert(writes===0,'weekly cancel');
-move(19);await jlAppointmentPersist(false);assert(writes===1&&stored.version===4,'single versioned write');
+move(19);await jlAppointmentPersist(false);assert(writes===0&&confirmCalls===1&&!box().hidden,'overlap declined');assert(box().querySelector('#jlAppointmentConflict').textContent.includes('Conflict client'),'conflict identified');
+assert(jlAppointmentConflicts([blocker],'q1','2026-11-19','09:00',60).length===0,'adjacent allowed');
+assert(jlAppointmentConflicts([blocker],'q3','2026-11-19','10:00',60).length===0,'self ignored');
+assert(jlAppointmentConflicts([completed],'q1','2026-11-13','10:00',60).length===0,'completed ignored');
+assert(jlAppointmentConflicts([{id:'night',content:{approvalConfirmedAt:'yes',appointment:{date:'2026-11-18',time:'23:30',durationMinutes:120}}}],'q1','2026-11-19','00:30',30).length===1,'overnight overlap');
+allowOverlap=true;await jlAppointmentPersist(false);assert(writes===1&&stored.version===4&&confirmCalls===2,'single versioned write after confirmation');
 assert(stored.content.appointment.date==='2026-11-19'&&stored.content.appointment.time==='09:15'&&stored.content.appointment.durationMinutes===90&&stored.content.appointment.extra==='keep','preserved metadata');
 assert(day(19).querySelector('.jl-schedule-mini.work')&&day(13).querySelectorAll('.jl-schedule-mini.work').length===1,'calendar refresh');
 document.querySelector('#result').textContent='PASS';
@@ -70,5 +77,5 @@ try{
  const r=spawnSync(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--virtual-time-budget=2000','--dump-dom','file://'+file],{encoding:'utf8',timeout:30000,maxBuffer:3e6});
  const result=r.stdout?.match(/<output id="result">([^<]*)<\/output>/)?.[1];
  if(result!=='PASS')throw Error(result||r.stderr||'No result');
- console.log('PASS: Chromium drag/drop, highlight, completed, same day, close, CAS, stale data, metadata and refresh (mock database)');
+ console.log('PASS: Chromium drag/drop, highlight, completed, same day, close, CAS, stale data, metadata, refresh, overlap detection, adjacent, overnight and confirmation (mock database)');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
