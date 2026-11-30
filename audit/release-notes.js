@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.6.1",date:"2026-11-30",title:"Confidentialité à l’impression",items:["Retrait des informations internes de suivi des soumissions dans les impressions et PDF."]},
 {version:"1.6.0",date:"2026-11-30",title:"Suivi des soumissions",items:["Enregistrement de la date du dernier suivi et nouvelle colonne Suivi dans la liste.","Filtre des soumissions à relancer après trois jours et priorisation dans le Dashboard.","Optimisation de la largeur des colonnes et suivi réservé au mode garage."]},
 {version:"1.5.0",date:"2026-11-30",title:"Charge de travail quotidienne",items:["Affichage des heures de travail planifiées par journée dans Horaire et le Dashboard.","Actualisation des totaux lors des modifications de rendez-vous.","Alignement à droite des actions de modification et suppression des notes quotidiennes."]},
 {version:"1.4.1",date:"2026-11-30",title:"Détection des conflits de rendez-vous",items:["Avertissement en cas de chevauchement lors du déplacement ou de la modification d’un rendez-vous.","Confirmation nécessaire avant de conserver deux rendez-vous simultanés."]},
