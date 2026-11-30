@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.6.3",date:"2026-11-30",title:"Lisibilité des descriptions",items:["Conservation des retours à la ligne dans les listes de bons de travail et les détails des calendriers.","Présentation plus compacte des actions de rendez-vous et aperçu des travaux sur le Dashboard."]},
 {version:"1.6.2",date:"2026-11-30",title:"Conversion des soumissions",items:["Correction de la reconnaissance du véhicule lors de la création d’un bon de travail.","Conversion possible sans kilométrage connu, avec conservation des protections contre les doublons."]},
 {version:"1.6.1",date:"2026-11-30",title:"Confidentialité à l’impression",items:["Retrait des informations internes de suivi des soumissions dans les impressions et PDF."]},
 {version:"1.6.0",date:"2026-11-30",title:"Suivi des soumissions",items:["Enregistrement de la date du dernier suivi et nouvelle colonne Suivi dans la liste.","Filtre des soumissions à relancer après trois jours et priorisation dans le Dashboard.","Optimisation de la largeur des colonnes et suivi réservé au mode garage."]},
