@@ -1490,6 +1490,13 @@ button.link:hover{
  background:#1c5639;color:#a9f4c3;border-color:#43a36b;
 }
 #s08QuoteViewer.s08-client-mode .s08-internal-col{display:none!important}
+#jlQuoteFollowupPanel:not([hidden]){display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:6px 0;padding:8px;border:1px solid var(--border);border-radius:6px}
+#jlQuoteFollowupPanel[data-due="true"]{border-color:#d97706}
+#jlQuoteFollowupMark{margin-left:auto}
+#jlQuoteFollowupResult{font-size:12px}
+#s08QuoteViewer.s08-client-mode #jlQuoteFollowupPanel{display:none!important}
+@media print{#jlQuoteFollowupPanel{display:none!important}}
+.jl-quote-followup-due{color:var(--accent);font-weight:700}
 #s08QuoteViewer .s08-viewer-table th.s08-internal-col,#s08QuoteViewer .s08-viewer-table td.s08-internal-col{text-align:right}
 
 /* S08 — fiche compacte : styles locaux seulement, aucun changement fonctionnel. */
@@ -2448,6 +2455,7 @@ window.jlShowSuccess=function(message){
             <option value="">Tous les statuts</option>
             <option value="draft">Brouillon</option>
             <option value="sent">Envoyée</option>
+            <option value="followup">À relancer (3 jours et +)</option>
             <option value="approved">Approuvée</option>
             <option value="converted">Convertie en BT</option>
             <option value="declined">Refusée</option>
@@ -2463,8 +2471,8 @@ window.jlShowSuccess=function(message){
 <th data-s08-sort="vehicle"><button type="button" class="module-sort-button" aria-label="Trier par Véhicule">Véhicule <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
 <th data-s08-sort="description"><button type="button" class="module-sort-button" aria-label="Trier par Description">Description <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
 <th data-s08-sort="total"><button type="button" class="module-sort-button" aria-label="Trier par Montant estimé">Montant estimé <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
-<th data-s08-sort="status"><button type="button" class="module-sort-button" aria-label="Trier par Statut">Statut <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead>
-            <tbody><tr><td colspan="7" class="muted s08-quote-empty">Aucune soumission enregistrée.</td></tr></tbody>
+<th data-s08-sort="status"><button type="button" class="module-sort-button" aria-label="Trier par Statut">Statut <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-s08-sort="followup"><button type="button" class="module-sort-button" aria-label="Trier par Dernier suivi">Dernier suivi <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead>
+            <tbody><tr><td colspan="8" class="muted s08-quote-empty">Aucune soumission enregistrée.</td></tr></tbody>
           </table>
         </div>
         <details class="jl-compact-help"><summary class="jl-help-control" aria-label="Afficher l’aide" title="Afficher l’aide">?</summary><p class="muted">Les soumissions sont conservées séparément des bons de travail. Une soumission approuvée reste consultable et conserve le numéro du BT créé.</p></details>
@@ -2585,6 +2593,11 @@ window.jlShowSuccess=function(message){
               <span id="s08StatusResult" class="muted s08-status-feedback" role="status" aria-live="polite"></span>
             </div>
           </div>
+          <section id="jlQuoteFollowupPanel" hidden>
+            <span id="jlQuoteFollowupInfo"></span>
+            <button type="button" class="ghost" id="jlQuoteFollowupMark">✓ Noter un suivi</button>
+            <span id="jlQuoteFollowupResult" role="status" aria-live="polite"></span>
+          </section>
           <section id="s08SchedulePanel" class="s08-schedule-panel" hidden>
             <div class="s08-schedule-title">📅 Planification du travail</div>
             <div class="s08-schedule-fields">
@@ -14406,6 +14419,17 @@ function dashboardOpenModule(page,filter=""){
 
 // Les soumissions sont séparées dans Supabase; ne pas inventer zéro
 // lorsqu'une lecture réseau échoue.
+function jlQuoteFollowup(q,now=Date.now()){
+ const d=q.content||{},pending=q.status==="sent"&&!d.approvalConfirmedAt;
+ const sent=Date.parse(d.sentAt||""),last=Date.parse(d.lastFollowupAt||"");
+ const reference=Number.isFinite(last)&&(!Number.isFinite(sent)||last>=sent)?last:sent;
+ const days=Number.isFinite(reference)?Math.max(0,Math.floor((now-reference)/86400000)):null;
+ return {pending,days,last:Number.isFinite(last)&&(!Number.isFinite(sent)||last>=sent)?last:null,due:pending&&days!==null&&days>=3};
+}
+function jlQuoteFollowupLabel(q){
+ const f=jlQuoteFollowup(q);
+ return f.last===null?"—":new Date(f.last).toLocaleDateString("fr-CA");
+}
 let dashboardQuoteCheckAt=0,dashboardQuotePending=false;
 window.addEventListener("s08-quotes-refreshed",()=>{
   dashboardQuoteCheckAt=0;
@@ -16260,7 +16284,7 @@ async function dashboardRefreshPendingQuotes(){
       .order("created_at",{ascending:false})
       .limit(500);
     if(error||!Array.isArray(rows))throw Error("Soumissions non confirmées");
-    const unapproved=rows.filter(q=>q.status==="sent"&&!q.content?.approvalConfirmedAt);
+    const unapproved=rows.filter(q=>q.status==="sent"&&!q.content?.approvalConfirmedAt).sort((a,b)=>{const x=jlQuoteFollowup(a),y=jlQuoteFollowup(b);return Number(y.due)-Number(x.due)||(y.days??-1)-(x.days??-1);});
     const approved=rows.filter(q=>q.content?.approvalConfirmedAt);
     jlCalendarQuotes=approved.filter(q=>q.content?.appointment?.date);
     if(countEl){countEl.textContent=String(unapproved.length);
@@ -16274,7 +16298,7 @@ async function dashboardRefreshPendingQuotes(){
           "Montant : "+money(Number(d.totalCents||0)/100)+" $",
         onClick:()=>jlDashboardOpenQuote(q.id)};
     };
-    jlDashboardFillList("jlDashboardQuotesBox",unapproved.map(quoteItem),
+    jlDashboardFillList("jlDashboardQuotesBox",unapproved.map(q=>{const f=jlQuoteFollowup(q),item=quoteItem(q);return {...item,badge:f.due?"À relancer":f.days===null?"Date inconnue":f.days+" j",detail:item.detail+" · "+(f.last!==null?"Suivi : "+jlQuoteFollowupLabel(q):"Aucun suivi noté")};}),
       "Aucune soumission envoyée en attente d'accord.");
     jlDashboardFillList("jlDashboardUnplanned",approved.filter(q=>
       !q.content?.appointment?.date).map(quoteItem),
@@ -20918,6 +20942,14 @@ if (window.garageSupabase) {
       return updated;
     }finally{schedulingWrite=false;}
   }
+  get("jlQuoteFollowupMark")?.addEventListener("click",async()=>{
+    const q=selectedQuote,button=get("jlQuoteFollowupMark");
+    if(!q||!jlQuoteFollowup(q).pending||q.user_id!==s09QuoteViewerUid||schedulingWrite||button.disabled)return;
+    button.disabled=true;
+    try{await saveQuoteWorkflowChanges({lastFollowupAt:new Date().toISOString()});get("jlQuoteFollowupResult").textContent="Suivi enregistré.";}
+    catch(error){get("jlQuoteFollowupResult").textContent="⚠ "+String(error.message||error);}
+    finally{button.disabled=false;}
+  });
   get("s08MarkApproved")?.addEventListener("click",async()=>{
     const q=selectedQuote;
     if(!q||q.status!=="sent"||q.content?.approvalConfirmedAt||schedulingWrite)return;
@@ -21140,6 +21172,10 @@ if (window.garageSupabase) {
     // Une SO déjà convertie est en lecture seule : ne pas proposer une nouvelle approbation.
     const s09ReadOnlyColleague=!q.user_id||!s09QuoteViewerUid||q.user_id!==s09QuoteViewerUid;
     const converted=q.status==="converted";
+    const follow=jlQuoteFollowup(q),followPanel=get("jlQuoteFollowupPanel");
+    followPanel.hidden=!follow.pending||s09ReadOnlyColleague;followPanel.dataset.due=String(follow.due);
+    get("jlQuoteFollowupInfo").textContent=(follow.last===null?"Aucun suivi enregistré":"Dernier suivi : "+jlQuoteFollowupLabel(q))+(follow.due?" · À relancer":follow.days===null?" · Date d’envoi inconnue":" · "+follow.days+" j depuis le dernier contact");
+    get("jlQuoteFollowupResult").textContent="";
     get("s08EditQuote").hidden=!(["draft","sent"].includes(q.status)&&!d.approvalConfirmedAt);
     get("s08ReactivateQuote").hidden=!(["declined","expired"].includes(q.status)&&!d.approvalConfirmedAt);
     get("s08Preflight").hidden=true;
@@ -21313,7 +21349,7 @@ if (window.garageSupabase) {
       if(authError||!auth?.user?.id)throw Error("Connexion expirée.");
       const {data:row,error}=await sb.from("garage_quotes")
         .update({status:to,version:q.version+1,updated_at:new Date().toISOString(),
-          content:to==="sent"?{...(q.content||{}),sentAt:new Date().toISOString()}:(q.content||{})})
+          content:to==="sent"?{...(q.content||{}),sentAt:new Date().toISOString(),lastFollowupAt:null}:(q.content||{})})
         .eq("id",q.id).eq("garage_id",garageId).eq("user_id",auth.user.id)
         .eq("version",q.version).eq("status",q.status)
         .select("id,quote_number,status,version,converted_bt_id,content,created_at").maybeSingle();
@@ -21348,7 +21384,7 @@ if (window.garageSupabase) {
     }
   });
   let quoteSortKey="date",quoteSortDirection="desc";
-  const quoteSortKeys=["number","date","client","vehicle","description","total","status"];
+  const quoteSortKeys=["number","date","client","vehicle","description","total","status","followup"];
   function quoteSortValue(q,key){
     const d=q.content||{};
     switch(key){
@@ -21358,6 +21394,7 @@ if (window.garageSupabase) {
       case "vehicle":return String(d.vehicleLabel||"");
       case "description":return String(d.description||"");
       case "total":return Number(d.totalCents)||0;
+      case "followup":return jlQuoteFollowup(q).last??0;
       case "status":return q.status==="sent"&&d.approvalConfirmedAt?"Approuvée":({draft:"Brouillon",sent:"Envoyée",converted:"Convertie",declined:"Refusée",expired:"Expirée"}[q.status]||String(q.status||""));
       default:return "";
     }
@@ -21367,7 +21404,7 @@ if (window.garageSupabase) {
       const key=th.dataset.s08Sort;
       if(!quoteSortKeys.includes(key))return;
       if(quoteSortKey===key)quoteSortDirection=quoteSortDirection==="asc"?"desc":"asc";
-      else{quoteSortKey=key;quoteSortDirection=["date","total"].includes(key)?"desc":"asc";}
+      else{quoteSortKey=key;quoteSortDirection=["date","total","followup"].includes(key)?"desc":"asc";}
       renderQuoteList();
     });
   });
@@ -21384,6 +21421,7 @@ if (window.garageSupabase) {
     const rows=quotes.filter(q=>(
       filter==="active"?!jlQuoteArchived(q):
       filter==="archived"?jlQuoteArchived(q):
+      filter==="followup"?jlQuoteFollowup(q).due:
       !filter||(
         filter==="approved"?q.status==="sent"&&!!q.content?.approvalConfirmedAt:q.status===filter
       )
@@ -21401,7 +21439,7 @@ if (window.garageSupabase) {
     list.replaceChildren();
     if(!rows.length){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=7;td.className="muted";td.textContent="Aucune soumission correspondante.";
+      td.colSpan=8;td.className="muted";td.textContent="Aucune soumission correspondante.";
       tr.append(td);list.append(tr);return;
     }
     for(const q of rows){
@@ -21413,6 +21451,9 @@ if (window.garageSupabase) {
       const statusCell=document.createElement("td"),pill=document.createElement("span");
       pill.className="s08-status-pill";setStatusPill(pill,q.status==="sent"&&d.approvalConfirmedAt?"approved":q.status);
       statusCell.append(pill);tr.append(statusCell);
+      const followCell=document.createElement("td"),follow=jlQuoteFollowup(q);
+      followCell.textContent=jlQuoteFollowupLabel(q)+(follow.due?" · À relancer":"");
+      if(follow.due)followCell.className="jl-quote-followup-due";tr.append(followCell);
       // Une ligne = une soumission : clic ou clavier pour consulter, sans colonne Actions.
       if(q.user_id!==s09QuoteViewerUid){
         tr.title="Soumission d'un collègue — consultation en lecture seule";
