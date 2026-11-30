@@ -300,7 +300,28 @@ html[data-jl-theme="light"] th{background:#e2e7ed!important;color:#6c4b00!import
 html[data-jl-theme="light"] td{color:var(--text)}
 html[data-jl-theme="light"] .muted{color:var(--muted)}
 html[data-jl-theme="light"] .navBtn{background:#f5c542!important;color:#121212!important}
-html[data-jl-theme="light"] button:not(.ghost):not(.navBtn){color:#151515}
+/* Separate the readable text accent from the filled button surface. */
+html[data-jl-theme="light"]{--jl-button-fill:#f5c542;--jl-list-head:#e2e7ed;--jl-menu-surface:#fff;--danger:#b42332}
+html[data-jl-theme="light"] #btnLogout{background:#fff;color:#684900;border-color:#936500}
+html[data-jl-theme="light"] #btnLogout:hover{background:#f5c542;color:#151515}
+html[data-jl-theme="light"] .module-sort-button{color:#634500;border-color:#a58b51;background:transparent}
+html[data-jl-theme="light"] .module-sort-button:hover{background:#fff3cd}
+html[data-jl-theme="light"] button.danger{background:#fff1f2;color:#a51d2d;border:1px solid #c75260}
+html[data-jl-theme="light"] button.danger:hover{background:#ffe0e4}
+html[data-jl-theme="light"] .s08-viewer-panel,
+html[data-jl-theme="light"] #s08QuoteViewer .s08-link-panel,
+html[data-jl-theme="light"] #page-quotes .s08-client-results{background:#fff;color:var(--text);border-color:var(--border)}
+html[data-jl-theme="light"] #page-quotes .s08-client-results button{color:var(--text);border-color:var(--border)}
+html[data-jl-theme="light"] #page-quotes .s08-client-results button:hover,
+html[data-jl-theme="light"] #page-quotes .s08-client-results button:focus-visible{background:#eef3fa}
+html[data-jl-theme="light"] #page-quotes #s08QuotesTable tbody tr:hover{background:#eef3fa}
+html[data-jl-theme="light"] #s06SidebarTimer{background:#fff;color:var(--text);border-color:#936500}
+html[data-jl-theme="light"] #s06SidebarTimer :is(.s06-timer-label,.s06-timer-status,#s06TimerWorkOrder){color:#684900}
+html[data-jl-theme="light"] #s06SidebarTimer :is(.s06-timer-details,.s06-timer-details strong,.s06-timer-time,.s06-timer-hint){color:var(--text)}
+html[data-jl-theme="light"] #s06SidebarTimer[data-status="running"] .s06-timer-status{color:#166534}
+html[data-jl-theme="light"] #s06SidebarTimer .s06-timer-controls button{background:#fff7df;color:#684900;border-color:#a58b51}
+html[data-jl-theme="light"] #s06SidebarTimer .s06-timer-controls button:hover{background:#ffe6a0}
+html[data-jl-theme="light"] button:focus-visible{outline:2px solid #805a00;outline-offset:2px}
 
     *{box-sizing:border-box;}
     body{
@@ -354,7 +375,7 @@ input[type="checkbox"]{
 
     textarea{min-height:70px;resize:vertical;}
     button{
-      background:var(--accent);
+      background:var(--jl-button-fill,var(--accent));
       color:#000;
       border:none;
       padding:8px 12px;
@@ -13387,7 +13408,7 @@ function renderServicesList(){
     return `<button type="button" class="module-sort-button" data-s07-service-sort="${key}" aria-label="Trier par ${label}" style="justify-self:${align==="right"?"end":"start"};white-space:nowrap;">${label} <span aria-hidden="true">${arrow}</span></button>`;
   };
   list.style.overflowX="visible";
-  list.innerHTML=`<div class="s07-service-grid" style="${gridStyle}padding:10px 8px;background:#333;border-radius:6px;font-weight:700;color:var(--accent);">
+  list.innerHTML=`<div class="s07-service-grid" style="${gridStyle}padding:10px 8px;background:var(--jl-list-head,#333);border-radius:6px;font-weight:700;color:var(--accent);">
     ${header("name","Nom")}${header("desc","Description")}${header("category","Catégorie")}
     ${header("type","Type")}${header("hours","Heures","right")}${header("rate","Taux","right")}
     ${header("price","Prix","right")}<span style="text-align:right">Actions</span>
@@ -13466,7 +13487,7 @@ function renderPartsList(){
     const arrow=active?(S07_PART_SORT_DIRECTION==="asc"?"▲":"▼"):"↕";
     return `<button type="button" class="module-sort-button" data-part-header-sort="${key}" aria-label="Trier par ${label}" style="justify-self:${align==="right"?"end":"start"};white-space:nowrap;">${label} <span aria-hidden="true">${arrow}</span></button>`;
   };
-  list.innerHTML=`<div style="${colStyle}padding:10px 8px;background:#333;border-radius:6px;font-weight:700;color:var(--accent);">
+  list.innerHTML=`<div style="${colStyle}padding:10px 8px;background:var(--jl-list-head,#333);border-radius:6px;font-weight:700;color:var(--accent);">
     ${header("name","Nom")}${header("number","No pièce")}${header("category","Catégorie")}
     ${JL_STOCK_ENABLED?header("qty","Stock","right"):""}${header("cost","Coûtant","right")}${header("price","Vente","right")}
     ${header("margin","Marge","right")}<span style="text-align:right">Actions</span>
@@ -17079,7 +17100,7 @@ content.innerHTML = `
     <!-- S03-F03 : menus de paiement complets et partiels coherents -->
     <div style="position:relative;display:inline-block;">
       <button class="ghost" ${isLocked ? "disabled" : ""} onclick="toggleInvoicePaymentMenu('${inv.number}')">✔ Payée</button>
-      <div id="invoicePayMenu-${inv.number}" style="display:none;position:absolute;right:0;bottom:100%;margin-bottom:6px;background:#111;border:1px solid #444;border-radius:6px;z-index:50;min-width:175px;">
+      <div id="invoicePayMenu-${inv.number}" style="display:none;position:absolute;right:0;bottom:100%;margin-bottom:6px;background:var(--jl-menu-surface,#111);border:1px solid var(--border);border-radius:6px;z-index:50;min-width:175px;">
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="payInvoiceWithMethod('${inv.number}','cash')">💵 Comptant</button>
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="payInvoiceWithMethod('${inv.number}','transfer')">🔁 Virement</button>
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="payInvoiceWithMethod('${inv.number}','card')">💳 Carte</button>
@@ -17089,7 +17110,7 @@ content.innerHTML = `
     </div>
     <div style="position:relative;display:inline-block;">
       <button class="ghost" ${isLocked ? "disabled" : ""} onclick="toggleInvoicePartialMenu('${inv.number}')">➗ Partielle</button>
-      <div id="invoicePartialMenu-${inv.number}" style="display:none;position:absolute;right:0;bottom:100%;margin-bottom:6px;background:#111;border:1px solid #444;border-radius:6px;z-index:50;min-width:175px;">
+      <div id="invoicePartialMenu-${inv.number}" style="display:none;position:absolute;right:0;bottom:100%;margin-bottom:6px;background:var(--jl-menu-surface,#111);border:1px solid var(--border);border-radius:6px;z-index:50;min-width:175px;">
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="markInvoicePartial('${inv.number}','cash')">💵 Comptant</button>
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="markInvoicePartial('${inv.number}','transfer')">🔁 Virement</button>
         <button class="ghost" style="display:block;width:100%;text-align:left;white-space:nowrap;" onclick="markInvoicePartial('${inv.number}','card')">💳 Carte</button>
