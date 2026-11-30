@@ -1836,6 +1836,9 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #page-schedule .jl-schedule-day[data-selected="true"]{outline:2px solid #75b6ff;outline-offset:-2px;background:rgba(93,169,255,.08)}
 #page-schedule .jl-schedule-mini{min-height:0;line-height:12px;padding-top:1px;padding-bottom:1px}
 #page-schedule .jl-schedule-day-button{border:0;background:transparent;text-align:left;color:inherit;cursor:pointer;padding:0;font-size:12px;font-weight:700}
+#page-schedule .jl-schedule-day-button,#page-dashboard .jl-calendar-day-open{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;white-space:nowrap}
+.jl-planned-hours{font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);border:1px solid currentColor;border-radius:4px;padding:0 3px;line-height:1.25;white-space:nowrap;flex-shrink:0}
+#page-dashboard .jl-planned-hours{font-size:11px}
 #page-schedule .jl-schedule-mini{flex:0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:3px 5px;border-radius:3px;color:inherit}
 #page-schedule .jl-schedule-mini.work{background:rgba(239,97,97,.13);border-left:3px solid #ef6161}
 #page-schedule .jl-schedule-mini.note{background:rgba(93,169,255,.13);border-left:3px solid #5da9ff}
@@ -15045,6 +15048,24 @@ function jlScheduleDayRender(){
   if(!notes.childElementCount)jlScheduleText(notes,jlScheduleLoaded?
     "Aucune note pour cette journée.":"Notes en cours de chargement.");
 }
+function jlSchedulePlannedMinutes(rows){
+  return rows.reduce((sum,q)=>{
+    const raw=q.content?.appointment?.durationMinutes;
+    const duration=raw==null||raw===""?60:Number(raw);
+    return sum+(Number.isFinite(duration)&&duration>0&&duration<=1440?Math.round(duration):60);
+  },0);
+}
+function jlScheduleShowPlanned(heading,rows){
+  const minutes=jlSchedulePlannedMinutes(rows);
+  if(!minutes)return;
+  const hours=Math.floor(minutes/60),remainder=minutes%60;
+  const badge=document.createElement("span");
+  badge.className="jl-planned-hours";
+  badge.textContent=hours?hours+" h"+(remainder?" "+String(remainder).padStart(2,"0"):""):remainder+" min";
+  badge.title="Temps de travail planifié : "+badge.textContent+" · "+rows.length+" rendez-vous (durées cumulées)";
+  badge.setAttribute("aria-label",badge.title);
+  heading.append(badge);
+}
 function jlScheduleRender(){
   const grid=document.getElementById("jlScheduleMonthGrid");if(!grid)return;
   const start=jlScheduleMonthStart(),year=start.getFullYear(),month=start.getMonth();
@@ -15073,6 +15094,7 @@ function jlScheduleRender(){
       if(!e.target.closest("button"))jlScheduleDayOpen(date);
     });
     const jobs=jlScheduleVisibility.work?jlScheduleJobsFor(date):[];
+    jlScheduleShowPlanned(number,jobs);
     const notes=jlScheduleVisibility.note?jlScheduleNotesFor(date):[];
     const events=jlScheduleEventsFor(date).filter(e=>jlScheduleVisibility[e.visibility==="private"?"private":"workshop"]);
     const family=jlScheduleFamilyWallFor(date);
@@ -16110,6 +16132,7 @@ function jlCalendarRender(){
     });
     const appointments=(jlScheduleVisibility.work?jlCalendarQuotes:[]).filter(q=>q.content?.appointment?.date===key)
       .sort((x,y)=>String(x.content.appointment.time).localeCompare(String(y.content.appointment.time)));
+    jlScheduleShowPlanned(heading,appointments);
     const dayNotes=jlCalendarNotesFor(key),dayEvents=jlCalendarEventsFor(key);
     const dayFamily=jlCalendarFamilyWallFor(key);
     const dayMicrosoft=jlCalendarMicrosoftFor(key);
