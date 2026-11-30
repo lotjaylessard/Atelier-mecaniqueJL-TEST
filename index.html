@@ -20328,6 +20328,14 @@ if (window.garageSupabase) {
     return String(c.name||[c.firstName,c.lastName].filter(Boolean).join(" ")||"Client sans nom");
   }
   let linkSaving=false;
+  function validQuoteVehicleKm(value){
+    const km=String(value??"").trim();
+    return km===""||(/^\d+$/.test(km)&&Number.isSafeInteger(Number(km)));
+  }
+  function quoteVehicleLabelMatches(d,v){
+    const label=normalizeText(d.vehicleLabel);
+    return label===normalizeText(vehicleDisplayForQuote(v))||label===normalizeText([v.year,v.make,v.model].filter(Boolean).join(" "));
+  }
   function inspectSelectedLink(){
     const d=selectedQuote?.content||{}, blockers=[],differences=[];
     const client=currentClients().find(c=>String(c.id)===clientSelect.value);
@@ -20348,10 +20356,9 @@ if (window.garageSupabase) {
         blockers.push("Marque ou modèle manquant.");
       if(!String(vehicle.vin||"").trim()&&!String(vehicle.plate||"").trim())
         blockers.push("Plaque ou NIV manquant.");
-      if(!/^\d+$/.test(String(vehicle.km??"").trim()))
-        blockers.push("Kilométrage à compléter dans la fiche véhicule.");
-      const summary=[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ");
-      if(normalizeText(d.vehicleLabel||"")!==normalizeText(summary))
+      if(!validQuoteVehicleKm(vehicle.km))
+        blockers.push("Kilométrage invalide dans la fiche véhicule.");
+      if(!quoteVehicleLabelMatches(d,vehicle))
         differences.push("Véhicule différent du libellé de la SO.");
     }
     if(!Array.isArray(d.lines)||!d.lines.length)blockers.push("Aucune ligne enregistrée sur la SO.");
@@ -20374,10 +20381,10 @@ if (window.garageSupabase) {
        !/^\d{4}$/.test(String(v.year??""))||Number(v.year)<1886||
        !String(v.make||"").trim()||!String(v.model||"").trim()||
        (!String(v.vin||"").trim()&&!String(v.plate||"").trim())||
-       !/^\d+$/.test(String(v.km??"").trim()))return null;
+       !validQuoteVehicleKm(v.km))return null;
     const normalize=normalizeText;
     const differs=normalize(clientTitle(c))!==normalize(d.clientName)||
-      normalize([v.year,v.make,v.model].join(" "))!==normalize(d.vehicleLabel);
+      !quoteVehicleLabelMatches(d,v);
     if(differs&&!d.linkAcknowledgedDifferences)return null;
     const cents=d.lines.reduce((sum,line)=>{
       const qty=Number(line.qty),unit=Number(line.priceCents),amount=Number(line.amountCents);
@@ -20879,7 +20886,7 @@ if (window.garageSupabase) {
        !/^\d{4}$/.test(String(vehicle.year??""))||Number(vehicle.year)<1886||
        !String(vehicle.make||"").trim()||!String(vehicle.model||"").trim()||
        (!String(vehicle.vin||"").trim()&&!String(vehicle.plate||"").trim())||
-       !/^\d+$/.test(String(vehicle.km??"").trim())||
+       !validQuoteVehicleKm(vehicle.km)||
        !Array.isArray(d.lines)||!d.lines.length)return false;
     automaticLinkBusy=true;
     const button=get("s08QuickApprove");
@@ -21581,7 +21588,7 @@ if (window.garageSupabase) {
         /^\d{4}$/.test(String(chosenVehicle.year??""))&&Number(chosenVehicle.year)>=1886&&
         String(chosenVehicle.make||"").trim()&&String(chosenVehicle.model||"").trim()&&
         (String(chosenVehicle.plate||"").trim()||String(chosenVehicle.vin||"").trim())&&
-        /^\d+$/.test(String(chosenVehicle.km??""));
+        validQuoteVehicleKm(chosenVehicle.km);
       if(ready){
         content.linkConfirmedAt=new Date().toISOString();
         // L'éditeur affiche le libellé complet du véhicule choisi;
