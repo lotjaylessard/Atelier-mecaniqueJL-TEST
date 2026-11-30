@@ -2037,6 +2037,7 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-appointment-inputs input{width:100%;min-width:0;box-sizing:border-box}
 .jl-appointment-actions,.jl-appointment-row-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .jl-appointment-row-actions{margin-top:7px}
+#jlAppointmentConflict:not([hidden]){border:1px solid #d97706;background:rgba(217,119,6,.12);color:var(--text,#fff);padding:9px;border-radius:6px;font-weight:600;margin:8px 0}
 .jl-appointment-row-actions button{padding:4px 8px;font-size:12px}
 @media(max-width:620px){.jl-appointment-inputs{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -14827,8 +14828,56 @@ function jlScheduleDropBind(cell,date,quotes=()=>jlScheduleQuotes){
     const box=document.getElementById("jlAppointmentDialog");
     if(!box||box.hidden||box.dataset.quoteId!==drag.id)return;
     box.querySelector("#jlAppointmentDate").value=date;
+    void jlAppointmentCheckConflicts(box);
     box.querySelector("#jlAppointmentMessage").textContent="Nouvelle date sélectionnée. L’heure et la durée sont conservées; vérifie puis enregistre.";
   });
+}
+function jlAppointmentConflicts(rows,id,date,time,duration){
+ const minutes=(d,t)=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t||""))return NaN;
+  return Date.parse(d+"T"+t+":00Z")/60000;
+ };
+ const start=minutes(date,time);
+ if(!Number.isFinite(start)||!Number.isInteger(duration)||duration<15||duration>1440)return [];
+ return rows.filter(q=>{
+  if(String(q.id)===String(id)||!q.content?.approvalConfirmedAt||jlQuoteCompleted(q))return false;
+  const a=q.content.appointment;if(!a)return false;
+  const other=minutes(a.date,a.time),length=Number(a.durationMinutes)||60;
+  return Number.isFinite(other)&&start<other+length&&other<start+duration;
+ });
+}
+function jlAppointmentShowConflicts(box,rows){
+ const date=box.querySelector("#jlAppointmentDate").value,time=box.querySelector("#jlAppointmentTime").value;
+ const duration=Number(box.querySelector("#jlAppointmentDuration").value);
+ const conflicts=jlAppointmentConflicts(rows,box.dataset.quoteId,date,time,duration);
+ const warning=box.querySelector("#jlAppointmentConflict");
+ warning.hidden=!conflicts.length;
+ warning.textContent=conflicts.length?"⚠ Chevauchement : "+conflicts.map(q=>String(q.content.appointment.time)+" · "+String(q.content.clientName||"Client")+" ("+(Number(q.content.appointment.durationMinutes)||60)+" min)").join(" ; ")+". Une confirmation sera nécessaire.":"";
+ return conflicts;
+}
+async function jlAppointmentReadBookings(db,garage){
+ const rows=[];
+ for(let offset=0;;offset+=500){
+  const {data,error}=await db.from("garage_quotes").select("id,quote_number,status,content,converted_bt_id").eq("garage_id",garage).in("status",["sent","converted","draft"]).order("id",{ascending:true}).range(offset,offset+499);
+  if(error||!Array.isArray(data))throw Error("Impossible de vérifier les chevauchements. Réessaie.");
+  rows.push(...data);if(data.length<500)return rows;
+ }
+}
+let jlAppointmentConflictToken=0;
+async function jlAppointmentCheckConflicts(box){
+ const token=++jlAppointmentConflictToken,garage=ACTIVE_GARAGE_ID,id=box.dataset.quoteId;
+ const local=new Map([...jlScheduleQuotes,...jlCalendarQuotes].map(q=>[String(q.id),q]));
+ jlAppointmentShowConflicts(box,[...local.values()]);
+ try{
+  if(!garage||!CLOUD_DATA_READY)return;
+  const rows=await jlAppointmentReadBookings(window.garageSupabase,garage);
+  if(token===jlAppointmentConflictToken&&!box.hidden&&id===box.dataset.quoteId&&garage===ACTIVE_GARAGE_ID)jlAppointmentShowConflicts(box,rows);
+ }catch(err){
+  if(token===jlAppointmentConflictToken&&!box.hidden&&id===box.dataset.quoteId){
+   const warning=box.querySelector("#jlAppointmentConflict");warning.hidden=false;
+   warning.textContent="⚠ Vérification des rendez-vous indisponible. Elle sera reprise avant l’enregistrement.";
+  }
+ }
 }
 function jlAppointmentDialog(){
  let box=document.getElementById("jlAppointmentDialog");
@@ -14844,6 +14893,7 @@ function jlAppointmentDialog(){
   <label>Heure<input id="jlAppointmentTime" type="time" step="900"></label>
   <label>Durée (minutes)<input id="jlAppointmentDuration" type="number" min="15" max="1440" step="15"></label>
  </div>
+ <div id="jlAppointmentConflict" role="status" aria-live="polite" hidden></div>
  <p id="jlAppointmentMessage" class="muted" role="status" aria-live="polite"></p>
  <div class="jl-appointment-actions">
   <button type="button" id="jlAppointmentSave">Enregistrer / déplacer</button>
@@ -14857,6 +14907,7 @@ function jlAppointmentDialog(){
  box.querySelector("#jlAppointmentViewQuote").addEventListener("click",()=>{
   if(jlAppointmentBusy)return;const id=box.dataset.quoteId;close();if(id)jlDashboardOpenQuote(id);
  });
+ for(const id of ["jlAppointmentDate","jlAppointmentTime","jlAppointmentDuration"]){box.querySelector("#"+id).addEventListener("change",()=>void jlAppointmentCheckConflicts(box));}
  box.querySelector("#jlAppointmentSave").addEventListener("click",()=>void jlAppointmentPersist(false));
  box.querySelector("#jlAppointmentCancel").addEventListener("click",()=>void jlAppointmentPersist(true));
  return box;
@@ -14871,6 +14922,7 @@ function jlAppointmentOpen(q){
  box.querySelector("#jlAppointmentTime").value=a.time||"";
  box.querySelector("#jlAppointmentDuration").value=String(a.durationMinutes||60);
  box.querySelector("#jlAppointmentMessage").textContent="Le rendez-vous peut être modifié ou annulé sans supprimer la soumission.";
+ void jlAppointmentCheckConflicts(box);
  box.querySelector("#jlAppointmentDate").focus();
 }
 async function jlAppointmentPersist(cancel){
@@ -14906,6 +14958,13 @@ async function jlAppointmentPersist(cancel){
   const next=cancel?null:{...quote.content.appointment,date,time,durationMinutes:duration};
   if(!cancel&&JSON.stringify(next)===JSON.stringify(quote.content.appointment)){
    msg.textContent="Aucune modification à enregistrer.";return;
+  }
+  if(!cancel){
+   const garage=ACTIVE_GARAGE_ID;
+   const bookings=await jlAppointmentReadBookings(db,garage);
+   if(garage!==ACTIVE_GARAGE_ID)throw Error("Garage modifié; réouvre le rendez-vous.");
+   const conflicts=jlAppointmentShowConflicts(box,bookings);
+   if(conflicts.length&&!confirm("Ce rendez-vous chevauche "+conflicts.length+" autre(s) rendez-vous. Enregistrer quand même ?")){msg.textContent="Déplacement non enregistré. Ajuste la plage horaire.";return;}
   }
   const {data:updated,error:saveError}=await db.from("garage_quotes")
    .update({content:{...quote.content,appointment:next},
