@@ -1,0 +1,22 @@
+#sidebar .jl-release-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;margin:0 0 9px;padding:10px 12px;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px}
+#sidebar .jl-release-card[hidden]{display:none}
+#sidebar .jl-release-card:hover{border-color:var(--accent)}
+.jl-release-version{font-size:13px;font-weight:750;color:var(--accent)}
+.jl-release-link{font-size:11px;color:var(--muted);font-weight:500}
+.jl-release-dialog{width:min(680px,calc(100vw - 32px));max-height:85vh;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);overflow:auto}
+.jl-release-dialog::backdrop{background:rgba(0,0,0,.65)}
+.jl-release-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:1}
+.jl-release-header h2{margin:0;font-size:20px}
+.jl-release-close{font-size:20px;padding:3px 10px}
+.jl-release-body{padding:16px 20px}
+.jl-release-current{margin:0 0 16px;color:var(--accent);font-weight:700}
+.jl-release-entry{border:1px solid var(--border);border-radius:8px;margin:0 0 10px;padding:12px}
+.jl-release-entry summary{cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jl-release-entry summary::before{content:"▸";color:var(--accent)}
+.jl-release-entry[open] summary::before{content:"▾"}
+.jl-release-entry summary strong{color:var(--accent)}
+.jl-release-name{flex:1;font-weight:650}
+.jl-release-entry time,.jl-release-note{font-size:12px;color:var(--muted)}
+.jl-release-entry ul{margin:12px 0 0;padding-left:20px;line-height:1.55;font-size:14px}
+.jl-release-entry li+li{margin-top:5px}
+@media print{.jl-release-dialog,.jl-release-card{display:none!important}}
