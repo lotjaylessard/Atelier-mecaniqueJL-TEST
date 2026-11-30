@@ -2,7 +2,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 function extract(a,b){const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<=i)throw Error('Missing '+a);return html.slice(i,j);}
-const code=extract('let jlAppointmentBusy=false;','function jlScheduleDayRender(){')+extract('function jlScheduleRender(){','async function jlScheduleLoad(){')+extract('function jlCalendarRender(){','function jlCalendarInit(){');
+const code=extract('let jlAppointmentBusy=false;','function jlScheduleDayRender(){')+extract('function jlSchedulePlannedMinutes(rows){','async function jlScheduleLoad(){')+extract('function jlCalendarRender(){','function jlCalendarInit(){');
 const fixture=`
 let ACTIVE_GARAGE_ID='g1',CLOUD_DATA_READY=true, dashboardQuoteCheckAt=1, writes=0, rejectCAS=false;
 let stored={id:'q1',garage_id:'g1',status:'sent',version:3,content:{approvalConfirmedAt:'yes',clientName:'A',appointment:{date:'2026-11-13',time:'09:15',durationMinutes:90,extra:'keep'}}};
@@ -36,13 +36,17 @@ window.garageSupabase={auth:{getUser:async()=>({data:{user:{id:'u'}}})},from(tab
 `;
 const checks=`
 (async()=>{const assert=(v,m)=>{if(!v)throw Error(m)};
-const day=n=>[...document.querySelectorAll('.jl-schedule-day')].find(x=>x.querySelector('.jl-schedule-day-button')?.textContent===String(n));
+const day=n=>[...document.querySelectorAll('.jl-schedule-day')].find(x=>x.querySelector('.jl-schedule-day-button')?.firstChild?.textContent===String(n));
 const source=()=>day(13).querySelector('.jl-schedule-mini.work');
 const box=()=>document.getElementById('jlAppointmentDialog');
 const emit=(el,type,dt)=>el.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:dt}));
 const move=n=>{const dt=new DataTransfer();emit(source(),'dragstart',dt);emit(day(n),'dragover',dt);assert(day(n).classList.contains('jl-schedule-drop-target'),'highlight');emit(day(n),'drop',dt);assert(!day(n).classList.contains('jl-schedule-drop-target'),'highlight cleared');};
 jlScheduleRender();
 assert(source().draggable,'active draggable');
+assert(day(13).querySelector('.jl-planned-hours').textContent==='2 h 30','monthly planned total');
+assert(!day(12).querySelector('.jl-planned-hours'),'empty day no total');
+assert(jlSchedulePlannedMinutes([stored,completed,blocker,{content:{appointment:{durationMinutes:15}}}])===225,'all appointments including hidden');
+assert(jlSchedulePlannedMinutes([{content:{appointment:{}}}])===60,'legacy duration fallback');
 assert(!day(13).querySelectorAll('.jl-schedule-mini.work')[1].draggable,'completed not draggable');
 const dt=new DataTransfer();emit(source(),'dragstart',dt);emit(day(13),'drop',dt);emit(source(),'dragend',dt);assert(!box(),'same day ignored');
 move(16);assert(box().querySelector('#jlAppointmentDate').value==='2026-11-16','date');
@@ -53,6 +57,7 @@ move(17);rejectCAS=true;await jlAppointmentPersist(false);assert(writes===0&&!bo
 move(18);stored.content.appointment.time='09:30';await jlAppointmentPersist(false);assert(writes===0&&!box().hidden,'stale appointment rejected');stored.content.appointment.time='09:15';box().querySelector('#jlAppointmentClose').click();
 jlCalendarRender();
 const week=[...document.querySelectorAll('.jl-calendar-day')];
+assert(week[5].querySelector('.jl-planned-hours').textContent==='2 h 30','weekly planned total');
 const weeklySource=week[5].querySelector('.jl-calendar-appointment');
 assert(weeklySource.draggable&&!week[5].querySelectorAll('.jl-calendar-appointment')[1].draggable,'weekly draggable guard');
 const weeklyDT=new DataTransfer();emit(weeklySource,'dragstart',weeklyDT);emit(week[6],'dragover',weeklyDT);assert(week[6].classList.contains('jl-schedule-drop-target'),'weekly highlight');emit(week[6],'drop',weeklyDT);
@@ -65,6 +70,8 @@ assert(jlAppointmentConflicts([{id:'night',content:{approvalConfirmedAt:'yes',ap
 allowOverlap=true;await jlAppointmentPersist(false);assert(writes===1&&stored.version===4&&confirmCalls===2,'single versioned write after confirmation');
 assert(stored.content.appointment.date==='2026-11-19'&&stored.content.appointment.time==='09:15'&&stored.content.appointment.durationMinutes===90&&stored.content.appointment.extra==='keep','preserved metadata');
 assert(day(19).querySelector('.jl-schedule-mini.work')&&day(13).querySelectorAll('.jl-schedule-mini.work').length===1,'calendar refresh');
+assert(day(19).querySelector('.jl-planned-hours').textContent==='1 h 30'&&day(13).querySelector('.jl-planned-hours').textContent==='1 h','monthly total refreshed');
+assert(document.querySelectorAll('.jl-calendar-day')[5].querySelector('.jl-planned-hours').textContent==='1 h','weekly total refreshed');
 document.querySelector('#result').textContent='PASS';
 })().catch(e=>document.querySelector('#result').textContent='FAIL: '+e.message);
 `;
