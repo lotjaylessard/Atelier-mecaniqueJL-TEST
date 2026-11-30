@@ -2253,6 +2253,7 @@ window.jlShowSuccess=function(message){
     <div data-jl-finance-panel="tax" hidden style="display:none"><span>Taxes facturées (TPS + TVQ)</span><strong id="jlFinanceTaxes">0,00 $</strong></div>
     <div data-jl-finance-panel="general"><span>Ventes hors taxes</span><strong id="jlFinanceSales">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Intérêts encaissés</span><strong id="jlFinanceInterest">0,00 $</strong></div>
+    <div data-jl-finance-panel="rent" hidden style="display:none"><span>Pourboires encaissés</span><strong id="jlFinanceTips">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Coût des pièces des BT</span><strong id="annualPartCost">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Dépenses de sous-traitance (saisies)</span><strong id="jlFinanceSubcontractTotal">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Profit brut estimé après sous-traitance</span><strong id="jlFinanceAfterSubcontract">—</strong></div>
@@ -3642,11 +3643,44 @@ function money(n){
 
 
 // Profit réel sur facture : inclure l'escompte et exclure les taxes.
+// Pourboires volontaires : registre séparé des factures verrouillées.
+function jlTipEntries(){
+  const raw=Array.isArray(SETTINGS?.invoiceTips)?SETTINGS.invoiceTips:[];
+  const seen=new Set();
+  return raw.filter(e=>{
+    if(!e||typeof e.invoice!=="string"||!e.invoice||seen.has(e.invoice)||!Number.isSafeInteger(e.cents)||e.cents<=0||e.cents>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!["cash","transfer","card","other"].includes(e.method))return false;
+    seen.add(e.invoice);return true;
+  });
+}
+function jlTipForInvoice(inv){return jlTipEntries().find(e=>e.invoice===String(inv?.number||""))||null;}
+function jlTipAmount(inv){return (jlTipForInvoice(inv)?.cents||0)/100;}
+async function jlAddInvoiceTip(number){
+  if(!CLOUD_DATA_READY||CLOUD_SYNC_FAILED||CLOUD_SYNC_IN_PROGRESS||CLOUD_SYNC_PENDING||CLOUD_SYNC_DIRTY||cloudSyncTimer!==null||!ACTIVE_GARAGE_ID||!SUPABASE_USER?.id){alert("Attends la synchronisation avant d’enregistrer un pourboire.");return;}
+  loadInvoices();
+  const inv=INVOICES.find(i=>String(i.number)===String(number));
+  if(!inv||inv.status!=="paid"||invoicePaymentMismatch(inv)||jlTipForInvoice(inv)){alert("Le pourboire nécessite une facture payée valide, sans pourboire déjà enregistré.");return;}
+  const raw=prompt("Pourboire volontaire reçu ($) :");if(raw===null)return;
+  if(!/^\d+(?:[.,]\d{1,2})?$/.test(raw.trim())){alert("Montant invalide.");return;}
+  const cents=Math.round(Number(raw.trim().replace(",","."))*100);
+  if(!Number.isSafeInteger(cents)||cents<=0||cents>100000000){alert("Montant invalide.");return;}
+  const method=prompt("Mode du pourboire : 1 = comptant, 2 = virement, 3 = carte, 4 = autre","1");
+  if(method===null)return;
+  const modes={"1":"cash","2":"transfer","3":"card","4":"other"};
+  if(!Object.hasOwn(modes,method.trim())){alert("Mode invalide.");return;}
+  if(!confirm("Enregistrer définitivement "+money(cents/100)+" $ de pourboire volontaire reçu ?"))return;
+  const prior=SETTINGS.invoiceTips;
+  const entry={invoice:String(inv.number),cents,date:new Date().toLocaleDateString("fr-CA"),method:modes[method.trim()]};
+  if(jlTipForInvoice(inv))return;
+  SETTINGS.invoiceTips=[...jlTipEntries(),entry];
+  try{localStorage.setItem(STORAGE.settings,JSON.stringify(SETTINGS));}catch(e){SETTINGS.invoiceTips=prior;alert("Enregistrement local impossible.");return;}
+  scheduleCloudSync();
+  openInvoiceEditModal(inv.number);renderInvoiceList();renderDashboard();
+}
 function jlActualInvoiceProfit(inv,wo){
   if(!inv||!wo)return 0;
   const net=Number(inv.total)-Number(inv.gst??0)-Number(inv.qst??0);
   const cost=(wo.parts||[]).reduce((sum,p)=>sum+Number(p.qty||0)*Number(p.cost||0),0);
-  return Number.isFinite(net)&&Number.isFinite(cost)?Math.round((net-cost)*100)/100:0;
+  return Number.isFinite(net)&&Number.isFinite(cost)?Math.round((net-cost)*100)/100+jlTipAmount(inv):0;
 }
 function initWorkOrderAttachments(wo){
 
@@ -16201,7 +16235,7 @@ const interestRevenue=interestReport.entries.reduce((sum,p)=>sum+p.amountCents,0
 const revenue = archivedInvoices.reduce(
   (sum, inv) => sum + Number(inv.total || 0),
   0
-)+interestRevenue;
+)+interestRevenue+jlTipEntries().reduce((n,e)=>n+e.cents,0)/100;
 
 
   const clientsCount=CLIENTS.length;
@@ -16620,8 +16654,9 @@ function renderMonthlyRevenueChart(){
   const currentYear=String(new Date().getFullYear());
   const interestReport=jlFinanceInterestReceipts();
   const interestEntries=interestReport.entries;
+  const tipEntries=jlTipEntries();
   const supplierBills=(Array.isArray(SETTINGS?.supplierBills)?SETTINGS.supplierBills:[]).filter(e=>e&&typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&[e.sub,e.gst,e.qst,e.total].every(Number.isSafeInteger));
-  const years=[...new Set(paid.map(x=>x.date.slice(0,4)).concat(interestEntries.map(x=>x.date.slice(0,4)),supplierBills.map(x=>x.date.slice(0,4)),jlSubcontractEntries().map(x=>x.date.slice(0,4)),currentYear))].sort().reverse();
+  const years=[...new Set(paid.map(x=>x.date.slice(0,4)).concat(interestEntries.map(x=>x.date.slice(0,4)),tipEntries.map(x=>x.date.slice(0,4)),supplierBills.map(x=>x.date.slice(0,4)),jlSubcontractEntries().map(x=>x.date.slice(0,4)),currentYear))].sort().reverse();
   const previousYear=yearSelect.value;
   yearSelect.replaceChildren(...years.map(y=>new Option(y,y)));
   yearSelect.value=years.includes(previousYear)?previousYear:(years.find(y=>paid.some(x=>x.date.startsWith(y)))||currentYear);
@@ -16646,9 +16681,11 @@ function renderMonthlyRevenueChart(){
   const filteredInterest=interestEntries.filter(e=>mode==="all"||
     (mode==="year"?e.date.startsWith(selectedYear):e.date.startsWith(selectedYear+"-"+month)));
   const interestTotal=filteredInterest.reduce((n,e)=>n+e.amountCents,0)/100;
+  const tipTotal=tipEntries.filter(e=>mode==="all"||e.date.startsWith(mode==="year"?selectedYear:selectedYear+"-"+month)).reduce((n,e)=>n+e.cents,0)/100;
   const interestKnown=interestReport.invalid.length===0;
-  const knownProfit=complete("profit")&&interestKnown,sales=sum("sales"),costs=sum("cost"),profit=sum("profit")+interestTotal;
+  const knownProfit=complete("profit")&&interestKnown,sales=sum("sales"),costs=sum("cost"),profit=sum("profit")+interestTotal+tipTotal;
   set("jlFinanceInterest",interestKnown?dollars(interestTotal):"—");
+  set("jlFinanceTips",dollars(tipTotal));
   set("annualPaidTotal",knownPaid?dollars(total):"—");
   set("jlFinanceTaxes",complete("tax")?dollars(sum("tax")):"—");
   set("jlFinanceSales",knownSales?dollars(sales):"—");
@@ -16662,7 +16699,7 @@ function renderMonthlyRevenueChart(){
   set("jlFinancePartsProfit",complete("partsProfit")?dollars(sum("partsProfit")):"—");
   set("jlFinanceLaborProfit",complete("laborRevenue")?dollars(sum("laborRevenue")):"—");
   set("jlFinanceMargin",knownProfit&&knownSales&&sales>0?
-    ((profit-interestTotal)/sales*100).toLocaleString("fr-CA",{maximumFractionDigits:1,minimumFractionDigits:1})+" %":"—");
+    ((profit-interestTotal-tipTotal)/sales*100).toLocaleString("fr-CA",{maximumFractionDigits:1,minimumFractionDigits:1})+" %":"—");
   set("jlFinanceCount",String(filtered.length));
   set("jlFinanceAverage",knownSales&&filtered.length?dollars(sales/filtered.length):"—");
 
@@ -16693,7 +16730,7 @@ function renderMonthlyRevenueChart(){
     if(missingWO)gaps.push(missingWO+" facture(s) sans coût de pièces associé à un BT");
     if(!complete("partsProfit")||!complete("laborRevenue"))gaps.push("détail du profit pièces / main-d'œuvre non vérifiable pour certaines factures");
     caveat.textContent=(gaps.length?"Données incomplètes : "+gaps.join(" ; ")+". Les valeurs non vérifiables sont indiquées par « — ». ":"")+
-      "Profit brut estimé = ventes hors taxes moins coût des pièces des BT, plus intérêts réellement encaissés. La marge exclut les intérêts. Le profit après sous-traitance retire uniquement les dépenses saisies manuellement; il ne tient pas compte des salaires ni des autres frais généraux. Le capital des factures partielles est exclu; les intérêts sont comptés à leur date d’encaissement.";
+      "Profit brut estimé = ventes hors taxes moins coût des pièces des BT, plus intérêts et pourboires réellement encaissés. La marge exclut les intérêts et les pourboires. Le profit après sous-traitance retire uniquement les dépenses saisies manuellement; il ne tient pas compte des salaires ni des autres frais généraux. Le capital des factures partielles est exclu; les intérêts sont comptés à leur date d’encaissement.";
   }
   chart.replaceChildren();
   chart.dataset.mode=mode;
@@ -16705,7 +16742,7 @@ function renderMonthlyRevenueChart(){
     return {key,records,
       sales:records.every(x=>finite(x.sales))?records.reduce((v,x)=>v+x.sales,0):null,
       cost:records.every(x=>finite(x.cost))?records.reduce((v,x)=>v+x.cost,0):null,
-      profit:interestKnown&&records.every(x=>finite(x.profit))?records.reduce((v,x)=>v+x.profit,0)+interestEntries.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.amountCents,0)/100:null};
+      profit:interestKnown&&records.every(x=>finite(x.profit))?records.reduce((v,x)=>v+x.profit,0)+interestEntries.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.amountCents,0)/100+tipEntries.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.cents,0)/100:null};
   });
   const max=Math.max(1,...groups.flatMap(g=>[g.sales,g.cost,g.profit].filter(finite).map(n=>Math.max(0,n))));
   // Le mode Année répartit la largeur sur 12 mois même si un seul est actif.
@@ -16855,6 +16892,7 @@ if (clientObj && Array.isArray(clientObj.vehicles)){
   const interestPreview=jlInvoiceBalanceSummary(inv);
   const interestLive=window.JL_INTEREST_PAYMENT_READY===true;
   const interestReceived=interestPreview?.eligible?interestPreview.interestPaidCents/100:0;
+  const tip=jlTipForInvoice(inv);
 
   let paymentsHtml = "";
 [...(inv.payments||[]).map(p=>({...p,interestReceipt:false})),...(interestPreview?.eligible?(inv.interestPayments||[]).map(p=>({...p,interestReceipt:true})):[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach((p,i)=>{
@@ -17093,7 +17131,8 @@ content.innerHTML = `
       text-align:right;
       font-size:1.1em;
     ">
-      <div>Total payé : <b>${money(Number(inv.paidAmount||0)+interestReceived)} $</b></div>
+      ${tip?`<div>Pourboire volontaire : <b>${money(tip.cents/100)} $</b> <span class="muted">(${escapeHTML(tip.date)} · ${invoicePaymentMethodLabel(tip.method)})</span></div>`:""}
+      <div>Total encaissé : <b>${money(Number(inv.paidAmount||0)+interestReceived+(tip?.cents||0)/100)} $</b></div>
       <div>Solde restant : <b>${balance===null?"À vérifier":money(balance)+" $"}</b></div>
     </div>
   ` : ""}
@@ -17112,6 +17151,7 @@ content.innerHTML = `
 
   <div class="no-print jl-invoice-action-buttons">
 
+    ${inv.status==="paid"&&!tip?'<button type="button" class="ghost" id="jlAddInvoiceTip">+ Pourboire</button>':""}
     <!-- S03-F03 : menus de paiement complets et partiels coherents -->
     <div style="position:relative;display:inline-block;">
       <button class="ghost" ${isLocked ? "disabled" : ""} onclick="toggleInvoicePaymentMenu('${inv.number}')">✔ Payée</button>
@@ -17144,6 +17184,8 @@ content.innerHTML = `
 `;
 
   
+  const tipButton=content.querySelector("#jlAddInvoiceTip");
+  if(tipButton)tipButton.addEventListener("click",()=>jlAddInvoiceTip(inv.number));
   const waiverButton=content.querySelector("#jlWaiveInterestButton");
   if(waiverButton)waiverButton.addEventListener("click",()=>jlWaiveInvoiceInterest(inv.number));
   // S07-F07 : confirmation de sauvegarde des seuls changements taxes/escompte.
