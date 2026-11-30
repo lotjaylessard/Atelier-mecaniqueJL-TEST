@@ -602,11 +602,16 @@ input[type="checkbox"]{
     #page-dashboard .jl-finance-chart[data-mode="all"]{grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
     #page-dashboard .jl-finance-chart[data-mode="month"]{grid-template-columns:minmax(100px,160px);justify-content:center}
     #page-dashboard .jl-finance-column{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:5px}
-    #page-dashboard .jl-finance-bars{height:145px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid var(--border)}
+    #page-dashboard .jl-finance-bars{height:var(--jl-plot-height,145px);display:flex;align-items:stretch;gap:3px;position:relative}
+    #page-dashboard .jl-finance-bars::after{content:"";position:absolute;left:0;right:0;top:var(--jl-zero,145px);border-top:1px solid var(--border);pointer-events:none}
+    #page-dashboard .jl-finance-bar-slot{position:relative;flex:1;min-width:0}
+    #page-dashboard .jl-finance-bar-slot .jl-finance-bar{position:absolute;left:0;right:0}
+    #page-dashboard .jl-finance-bar[data-negative="true"]{background:#ef6161;border-radius:0 0 3px 3px}
     #page-dashboard .jl-finance-bar{flex:1;min-width:0;border-radius:3px 3px 0 0;min-height:0}
     #page-dashboard .jl-finance-bar[data-metric="sales"]{background:#8bbcff}
     #page-dashboard .jl-finance-bar[data-metric="cost"]{background:#e8bd45}
     #page-dashboard .jl-finance-bar[data-metric="profit"]{background:#4caf50}
+    #page-dashboard .jl-finance-bar[data-metric][data-negative="true"]{background:#ef6161}
     #page-dashboard .jl-finance-column-label{text-align:center;font-size:11px;color:var(--muted);white-space:nowrap}
     #page-dashboard .jl-finance-month-amount{text-align:center;font-size:10px;font-weight:800;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #page-dashboard .jl-finance-column[aria-current="true"] .jl-finance-column-label{font-weight:800;color:var(--accent)}
@@ -16807,6 +16812,18 @@ function jlFinanceChange(current,previous){
   if(!Number.isFinite(current)||!Number.isFinite(previous)||previous<=0)return null;
   return (current-previous)/previous*100;
 }
+function jlFinancePlotScale(groups){
+  const values=groups.flatMap(g=>[g.sales,g.cost,g.profit]).filter(Number.isFinite);
+  const upper=Math.max(0,...values),lower=Math.min(0,...values);
+  const height=lower<0?185:145;
+  const range=upper-lower||1;
+  const zero=upper===0&&lower===0?height:upper/range*height;
+  return {height,zero,bar(value){
+    if(!Number.isFinite(value)||value===0)return {top:zero,height:0,negative:false};
+    const length=Math.abs(value)/range*height;
+    return {top:value<0?zero:zero-length,height:length,negative:value<0};
+  }};
+}
 function renderMonthlyRevenueChart(){
   const chart=document.getElementById("monthlyRevenueChart");
   const periodSelect=document.getElementById("jlFinancePeriod");
@@ -16948,7 +16965,9 @@ function renderMonthlyRevenueChart(){
       cost:records.every(x=>finite(x.cost))?records.reduce((v,x)=>v+x.cost,0):null,
       profit:interestKnown&&records.every(x=>finite(x.profit))?records.reduce((v,x)=>v+x.profit,0)+filteredInterest.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.amountCents,0)/100+tipEntries.filter(e=>scope.matches(e.date)&&(mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key)).reduce((v,e)=>v+e.cents,0)/100:null};
   });
-  const max=Math.max(1,...groups.flatMap(g=>[g.sales,g.cost,g.profit].filter(finite).map(n=>Math.max(0,n))));
+  const plot=jlFinancePlotScale(groups);
+  chart.style.setProperty("--jl-plot-height",plot.height+"px");
+  chart.style.setProperty("--jl-zero",plot.zero+"px");
   // Le mode Année répartit la largeur sur 12 mois même si un seul est actif.
   for(const g of groups){
     const col=document.createElement("div");col.className="jl-finance-column";
@@ -16962,8 +16981,12 @@ function renderMonthlyRevenueChart(){
       const val=g[key];
       const bar=document.createElement("div");bar.className="jl-finance-bar";
       bar.dataset.metric=key;
-      bar.style.height=(finite(val)&&val>0?Math.max(2,val/max*145):0)+"px";
-      bars.append(bar);
+      const geometry=plot.bar(val);
+      bar.style.top=geometry.top+"px";
+      bar.style.height=geometry.height+"px";
+      bar.dataset.negative=String(geometry.negative);
+      const slot=document.createElement("div");slot.className="jl-finance-bar-slot";
+      slot.append(bar);bars.append(slot);
     }
     col.append(bars);
     const label=document.createElement("span");label.className="jl-finance-column-label";
