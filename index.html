@@ -589,6 +589,10 @@ input[type="checkbox"]{
     #page-dashboard .jl-finance-summary>div{border:1px solid var(--border);border-radius:7px;padding:9px;min-width:0}
     #page-dashboard .jl-finance-summary span{font-size:12px;display:block;color:var(--muted)}
     #page-dashboard .jl-finance-summary strong{font-size:17px;display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+    #page-dashboard .jl-finance-compare{font-size:11px;display:block;margin-top:3px;color:var(--muted);overflow-wrap:anywhere}
+    #page-dashboard .jl-finance-compare[hidden]{display:none}
+    #page-dashboard .jl-finance-compare[data-direction="up"]{color:#4caf50}
+    #page-dashboard .jl-finance-compare[data-direction="down"]{color:#ef8a8a}
     #page-dashboard #annualPartCost{color:#e8bd45}
     #page-dashboard #annualGrossProfit{color:#4caf50}
     #page-dashboard .jl-finance-legend{display:flex;flex-wrap:wrap;gap:15px;font-size:12px;color:var(--muted);margin:6px 0}
@@ -2252,8 +2256,8 @@ window.jlShowSuccess=function(message){
     <h3>📊 Statistiques</h3>
     <div class="jl-finance-filters">
       <label for="jlFinancePeriod">Période <select id="jlFinancePeriod">
-        <option value="year">Année</option><option value="month">Mois</option>
-        <option value="all">Tout</option>
+        <option value="ytd" selected>Année à ce jour (YTD)</option><option value="month">Mois</option>
+        <option value="year">Année</option><option value="all">Depuis toujours</option>
       </select></label>
       <label for="revenueYearFilter" id="jlFinanceYearLabel">Année <select id="revenueYearFilter"></select></label>
       <label for="jlFinanceMonth" id="jlFinanceMonthLabel" hidden>Mois <select id="jlFinanceMonth">
@@ -2275,18 +2279,19 @@ window.jlShowSuccess=function(message){
   <div class="jl-finance-summary" aria-live="polite">
     <div data-jl-finance-panel="general"><span>Factures encaissées TTC</span><strong id="annualPaidTotal">0,00 $</strong></div>
     <div data-jl-finance-panel="tax" hidden style="display:none"><span>Taxes facturées (TPS + TVQ)</span><strong id="jlFinanceTaxes">0,00 $</strong></div>
-    <div data-jl-finance-panel="general"><span>Ventes hors taxes</span><strong id="jlFinanceSales">0,00 $</strong></div>
+    <div data-jl-finance-panel="general"><span>Ventes hors taxes</span><strong id="jlFinanceSales">0,00 $</strong><small id="jlFinanceSalesCompare" class="jl-finance-compare" hidden></small></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Intérêts encaissés</span><strong id="jlFinanceInterest">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Pourboires encaissés</span><strong id="jlFinanceTips">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Coût des pièces des BT</span><strong id="annualPartCost">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Dépenses de sous-traitance (saisies)</span><strong id="jlFinanceSubcontractTotal">0,00 $</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Profit brut estimé après sous-traitance</span><strong id="jlFinanceAfterSubcontract">—</strong></div>
-    <div data-jl-finance-panel="general"><span>Profit brut estimé</span><strong id="annualGrossProfit">0,00 $</strong></div>
+    <div data-jl-finance-panel="general"><span>Profit brut estimé</span><strong id="annualGrossProfit">0,00 $</strong><small id="jlFinanceProfitCompare" class="jl-finance-compare" hidden></small></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Profit sur pièces estimé (BT facturés)</span><strong id="jlFinancePartsProfit">—</strong></div>
     <div data-jl-finance-panel="rent" hidden style="display:none"><span>Main-d'œuvre facturée (avant frais)</span><strong id="jlFinanceLaborProfit">—</strong></div>
     <div data-jl-finance-panel="general"><span>Marge brute estimée</span><strong id="jlFinanceMargin">—</strong></div>
     <div data-jl-finance-panel="general"><span>Factures payées</span><strong id="jlFinanceCount">0</strong></div>
     <div data-jl-finance-panel="general"><span>Vente HT moyenne / facture</span><strong id="jlFinanceAverage">—</strong></div>
+    <div data-jl-finance-panel="general"><span>À encaisser (solde actuel)</span><strong id="jlFinanceOutstanding">—</strong></div>
     <div data-jl-finance-panel="sup" hidden style="display:none"><span>Achats fournisseurs HT</span><strong id="jlFinanceSupplierGross">—</strong></div>
     <div data-jl-finance-panel="sup" hidden style="display:none"><span>Crédits fournisseurs HT</span><strong id="jlFinanceSupplierCredits">—</strong></div>
     <div data-jl-finance-panel="sup" hidden style="display:none"><span>Achats fournisseurs nets HT</span><strong id="jlFinanceSupplierNet">—</strong></div>
@@ -16787,6 +16792,21 @@ function jlSubcontractRender(entries){
  };
 }
 
+function jlFinancePeriodScope(mode,year,month,today){
+  const currentYear=today.slice(0,4);
+  const priorYear=String(Number(mode==="ytd"?currentYear:year)-1);
+  const priorMonth=month==="01"?"12":String(Number(month)-1).padStart(2,"0");
+  const priorMonthYear=month==="01"?priorYear:year;
+  const priorDay=Math.min(Number(today.slice(8,10)),new Date(Date.UTC(Number(priorYear),Number(today.slice(5,7)),0)).getUTCDate());
+  const priorYtdEnd=priorYear+today.slice(4,8)+String(priorDay).padStart(2,"0");
+  const matches=date=>typeof date==="string"&&(mode==="all"|| (mode==="ytd"?date.startsWith(currentYear+"-")&&date<=today:mode==="year"?date.startsWith(year+"-"):date.startsWith(year+"-"+month+"-")));
+  const previous=date=>typeof date==="string"&&(mode==="ytd"?date.startsWith(priorYear+"-")&&date<=priorYtdEnd:mode==="year"?date.startsWith(priorYear+"-"):mode==="month"?date.startsWith(priorMonthYear+"-"+priorMonth+"-"):false);
+  return {matches,previous,label:mode==="ytd"?"vs même période "+priorYear:mode==="year"?"vs "+priorYear:mode==="month"?"vs mois précédent":""};
+}
+function jlFinanceChange(current,previous){
+  if(!Number.isFinite(current)||!Number.isFinite(previous)||previous<=0)return null;
+  return (current-previous)/previous*100;
+}
 function renderMonthlyRevenueChart(){
   const chart=document.getElementById("monthlyRevenueChart");
   const periodSelect=document.getElementById("jlFinancePeriod");
@@ -16831,14 +16851,15 @@ function renderMonthlyRevenueChart(){
   const previousYear=yearSelect.value;
   yearSelect.replaceChildren(...years.map(y=>new Option(y,y)));
   yearSelect.value=years.includes(previousYear)?previousYear:(years.find(y=>paid.some(x=>x.date.startsWith(y)))||currentYear);
-  const mode=["month","year","all"].includes(periodSelect.value)?periodSelect.value:"year";
-  document.getElementById("jlFinanceYearLabel").hidden=mode==="all";
+  const mode=["month","year","all","ytd"].includes(periodSelect.value)?periodSelect.value:"ytd";
+  document.getElementById("jlFinanceYearLabel").hidden=mode==="all"||mode==="ytd";
   document.getElementById("jlFinanceMonthLabel").hidden=mode!=="month";
   let month=monthSelect.value;
   if(!/^(0[1-9]|1[0-2])$/.test(month))month="01";
-  const selectedYear=yearSelect.value;
-  const filtered=paid.filter(p=>mode==="all"||
-    (mode==="year"?p.date.startsWith(selectedYear):p.date.startsWith(selectedYear+"-"+month)));
+  const selectedYear=mode==="ytd"?currentYear:yearSelect.value;
+  const today=jlCalendarISO(new Date());
+  const scope=jlFinancePeriodScope(mode,selectedYear,month,today);
+  const filtered=paid.filter(p=>scope.matches(p.date));
   // Tous les montants proviennent des champs archivés des factures,
   // sans changement des paramètres fiscaux historiques.
   const sum=key=>filtered.reduce((acc,x)=>acc+(finite(x[key])?x[key]:0),0);
@@ -16846,13 +16867,11 @@ function renderMonthlyRevenueChart(){
   const knownPaid=complete("total");
   const total=sum("total"),knownSales=complete("sales"),knownCosts=complete("cost");
   const expenses=jlSubcontractEntries();
-  const filteredExpenses=expenses.filter(e=>mode==="all"||
-    (mode==="year"?e.date.startsWith(selectedYear):e.date.startsWith(selectedYear+"-"+month)));
+  const filteredExpenses=expenses.filter(e=>scope.matches(e.date));
   const subcontractTotal=filteredExpenses.reduce((n,e)=>n+Number(e.amount||0),0);
-  const filteredInterest=interestEntries.filter(e=>mode==="all"||
-    (mode==="year"?e.date.startsWith(selectedYear):e.date.startsWith(selectedYear+"-"+month)));
+  const filteredInterest=interestEntries.filter(e=>scope.matches(e.date));
   const interestTotal=filteredInterest.reduce((n,e)=>n+e.amountCents,0)/100;
-  const tipTotal=tipEntries.filter(e=>mode==="all"||e.date.startsWith(mode==="year"?selectedYear:selectedYear+"-"+month)).reduce((n,e)=>n+e.cents,0)/100;
+  const tipTotal=tipEntries.filter(e=>scope.matches(e.date)).reduce((n,e)=>n+e.cents,0)/100;
   const interestKnown=interestReport.invalid.length===0;
   const knownProfit=complete("profit")&&interestKnown,sales=sum("sales"),costs=sum("cost"),profit=sum("profit")+interestTotal+tipTotal;
   set("jlFinanceInterest",interestKnown?dollars(interestTotal):"—");
@@ -16873,8 +16892,22 @@ function renderMonthlyRevenueChart(){
     ((profit-interestTotal-tipTotal)/sales*100).toLocaleString("fr-CA",{maximumFractionDigits:1,minimumFractionDigits:1})+" %":"—");
   set("jlFinanceCount",String(filtered.length));
   set("jlFinanceAverage",knownSales&&filtered.length?dollars(sales/filtered.length):"—");
+  const openBalances=(INVOICES||[]).filter(i=>!i.archived&&["unpaid","pending","partial"].includes(String(i.status||"unpaid").toLowerCase())).map(i=>jlInvoiceDisplayBalance(i));
+  set("jlFinanceOutstanding",openBalances.every(finite)?dollars(openBalances.reduce((n,v)=>n+v,0)):"—");
+  const previousPaid=paid.filter(p=>scope.previous(p.date));
+  const previousSales=previousPaid.every(p=>finite(p.sales))?previousPaid.reduce((n,p)=>n+p.sales,0):null;
+  const previousProfit=interestKnown&&previousPaid.every(p=>finite(p.profit))?previousPaid.reduce((n,p)=>n+p.profit,0)+interestEntries.filter(e=>scope.previous(e.date)).reduce((n,e)=>n+e.amountCents,0)/100+tipEntries.filter(e=>scope.previous(e.date)).reduce((n,e)=>n+e.cents,0)/100:null;
+  const compare=(id,value,previous)=>{
+    const el=document.getElementById(id);if(!el)return;
+    const change=jlFinanceChange(value,previous);
+    el.hidden=!scope.label||change===null;
+    el.dataset.direction=change>0?"up":change<0?"down":"flat";
+    el.textContent=change===null?"":(change>0?"+":"")+change.toLocaleString("fr-CA",{maximumFractionDigits:1})+" % "+scope.label;
+  };
+  compare("jlFinanceSalesCompare",knownSales?sales:null,previousSales);
+  compare("jlFinanceProfitCompare",knownProfit?profit:null,previousProfit);
 
-  const selectedBills=supplierBills.filter(e=>mode==="all"||e.date.startsWith(mode==="year"?selectedYear:selectedYear+"-"+month));
+  const selectedBills=supplierBills.filter(e=>scope.matches(e.date));
   const billSign=e=>e.kind==="credit"?-1:1;
   const billSum=(rows,key)=>rows.reduce((n,e)=>n+billSign(e)*Math.abs(e[key]),0)/100;
   const grossBills=selectedBills.filter(e=>e.kind!=="credit"),creditBills=selectedBills.filter(e=>e.kind==="credit");
@@ -16885,7 +16918,7 @@ function renderMonthlyRevenueChart(){
   const renderBars=(id,items)=>{const el=document.getElementById(id);if(!el)return;el.replaceChildren();if(!items.length){el.textContent="Aucune donnée pour cette période.";return;}const max=Math.max(1,...items.map(e=>Math.abs(e.value)));for(const e of items){const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(100px,1fr) 3fr minmax(95px,auto);align-items:center;gap:8px;margin:6px 0";const name=document.createElement("span");name.textContent=e.name;const track=document.createElement("div");track.style.cssText="background:#333;height:10px;border-radius:4px";const bar=document.createElement("div");bar.style.cssText="height:100%;border-radius:4px;background:"+(e.value<0?"#e57373":"#e8bd45")+";width:"+Math.abs(e.value)/max*100+"%";track.append(bar);const value=document.createElement("strong");value.textContent=dollars(e.value);row.append(name,track,value);el.append(row);}};
   renderBars("jlFinanceSupplierRanking",[...ranked.values()].sort((a,b)=>b.value-a.value));
   const trendKeys=mode==="all"?years.slice().reverse():mode==="month"?[selectedYear+"-"+month]:Array.from({length:12},(_,i)=>selectedYear+"-"+String(i+1).padStart(2,"0"));
-  renderBars("jlFinanceSupplierTrend",trendKeys.map(key=>({name:key,value:billSum(supplierBills.filter(e=>e.date.startsWith(key)),"sub")})));
+  renderBars("jlFinanceSupplierTrend",trendKeys.map(key=>({name:key,value:billSum(selectedBills.filter(e=>e.date.startsWith(key)),"sub")})));
   const purchaseGST=billSum(selectedBills,"gst"),purchaseQST=billSum(selectedBills,"qst");
   set("jlFinanceSalesGST",complete("gst")?dollars(sum("gst")):"—");set("jlFinanceSalesQST",complete("qst")?dollars(sum("qst")):"—");set("jlFinancePurchaseGST",dollars(purchaseGST));set("jlFinancePurchaseQST",dollars(purchaseQST));set("jlFinanceNetTax",complete("tax")?dollars(sum("tax")-purchaseGST-purchaseQST):"—");
   const tabs=document.getElementById("jlFinanceTabs");if(tabs){const apply=tab=>{for(const b of tabs.querySelectorAll("[data-finance-tab]")){const active=b.dataset.financeTab===tab;b.setAttribute("aria-selected",String(active));b.classList.toggle("ghost",!active);}for(const panel of tabs.parentElement.querySelectorAll("[data-jl-finance-panel]")){const active=panel.dataset.jlFinancePanel.split(" ").includes(tab);panel.hidden=!active;panel.style.display=active?"":"none";}};for(const b of tabs.querySelectorAll("[data-finance-tab]"))b.onclick=()=>apply(b.dataset.financeTab);apply(tabs.querySelector('[aria-selected="true"]')?.dataset.financeTab||"general");}
@@ -16909,11 +16942,11 @@ function renderMonthlyRevenueChart(){
     mode==="month"?[selectedYear+"-"+month]:
     Array.from({length:12},(_,i)=>selectedYear+"-"+String(i+1).padStart(2,"0"));
   const groups=keys.map(key=>{
-    const records=paid.filter(p=>mode==="all"?p.date.startsWith(key):p.date.slice(0,7)===key);
+    const records=filtered.filter(p=>mode==="all"?p.date.startsWith(key):p.date.slice(0,7)===key);
     return {key,records,
       sales:records.every(x=>finite(x.sales))?records.reduce((v,x)=>v+x.sales,0):null,
       cost:records.every(x=>finite(x.cost))?records.reduce((v,x)=>v+x.cost,0):null,
-      profit:interestKnown&&records.every(x=>finite(x.profit))?records.reduce((v,x)=>v+x.profit,0)+interestEntries.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.amountCents,0)/100+tipEntries.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.cents,0)/100:null};
+      profit:interestKnown&&records.every(x=>finite(x.profit))?records.reduce((v,x)=>v+x.profit,0)+filteredInterest.filter(e=>mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key).reduce((v,e)=>v+e.amountCents,0)/100+tipEntries.filter(e=>scope.matches(e.date)&&(mode==="all"?e.date.startsWith(key):e.date.slice(0,7)===key)).reduce((v,e)=>v+e.cents,0)/100:null};
   });
   const max=Math.max(1,...groups.flatMap(g=>[g.sales,g.cost,g.profit].filter(finite).map(n=>Math.max(0,n))));
   // Le mode Année répartit la largeur sur 12 mois même si un seul est actif.
