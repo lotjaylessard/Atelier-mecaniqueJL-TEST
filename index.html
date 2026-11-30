@@ -2597,7 +2597,7 @@ window.jlShowSuccess=function(message){
               <span id="s08StatusResult" class="muted s08-status-feedback" role="status" aria-live="polite"></span>
             </div>
           </div>
-          <section id="jlQuoteFollowupPanel" hidden>
+          <section id="jlQuoteFollowupPanel" class="s08-garage-only" hidden>
             <span id="jlQuoteFollowupInfo"></span>
             <button type="button" class="ghost" id="jlQuoteFollowupMark">✓ Noter un suivi</button>
             <span id="jlQuoteFollowupResult" role="status" aria-live="polite"></span>
@@ -20786,6 +20786,7 @@ if (window.garageSupabase) {
     copy.querySelectorAll(".s08-garage-only").forEach(node=>node.remove());
     copy.querySelector("#s08ConvertedBT")?.remove();
     copy.querySelector("#s08StatusPanel")?.remove();
+    copy.querySelector("#jlQuoteFollowupPanel")?.remove();
     copy.querySelector("#s08ViewStatusBadge")?.remove();
     copy.querySelector("#s08LinkPanel")?.remove();
     copy.querySelector("#s08PreflightResult")?.remove();
