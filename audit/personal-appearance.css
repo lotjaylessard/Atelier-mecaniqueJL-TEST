@@ -1,0 +1,19 @@
+#sidebar .sidebar-header{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#jlPersonalLogo{display:block;width:100%;height:88px;object-fit:contain;object-position:center;margin:0 auto 2px}
+@media(max-height:730px){#jlPersonalLogo{height:60px}}
+@media(max-height:580px){#jlPersonalLogo{height:44px}}
+html.jl-custom-wallpaper body{background-image:linear-gradient(var(--jl-wallpaper-overlay),var(--jl-wallpaper-overlay)),var(--jl-wallpaper-image)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}
+html.jl-custom-wallpaper .card{background:var(--card)}
+.jl-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0}
+.jl-personal-grid section{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}
+.jl-personal-grid section input{max-width:100%;margin:8px 0!important}
+.jl-personal-grid section button{margin-top:4px}
+.jl-personal-logo-preview,.jl-wallpaper-preview{height:108px;border:1px solid var(--border);border-radius:6px;background:var(--bg);display:flex;align-items:center;justify-content:center;margin-top:8px;overflow:hidden}
+.jl-personal-logo-preview img{width:100%;height:100%;object-fit:contain}
+.jl-wallpaper-preview{background-size:cover;background-position:center}
+.jl-wallpaper-preview span{background:var(--card);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:6px;font-size:12px}
+.jl-wallpaper-strength{max-width:360px;margin:8px 0}
+.jl-wallpaper-strength output{float:right;color:var(--accent)}
+#page-settings #jlWallpaperStrength{accent-color:var(--accent);padding:0;background:transparent!important;border:0}
+@media(max-width:650px){.jl-personal-grid{grid-template-columns:1fr}}
+@media print{html.jl-custom-wallpaper body{background-image:none!important}}
