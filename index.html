@@ -15043,6 +15043,9 @@ function jlScheduleDayRender(){
     const edit=document.createElement("button");edit.type="button";edit.className="ghost";
     edit.textContent="Modifier / supprimer";edit.setAttribute("aria-label","Modifier ou supprimer cette note");
     edit.addEventListener("click",()=>jlScheduleEditNote(note));
+    row.style.display="flex";row.style.alignItems="center";row.style.gap="12px";
+    content.style.flex="1";content.style.minWidth="0";content.style.overflowWrap="anywhere";
+    edit.style.flexShrink="0";edit.style.marginLeft="auto";
     row.append(content,edit);notes.append(row);
   }
   if(!notes.childElementCount)jlScheduleText(notes,jlScheduleLoaded?
