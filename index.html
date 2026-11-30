@@ -2109,6 +2109,8 @@ window.jlShowSuccess=function(message){
 </script>
 <link rel="stylesheet" href="audit/release-notes.css?v=1.1.1">
 <script src="audit/release-notes.js?v=1.1.1" defer></script>
+<link rel="stylesheet" href="audit/personal-appearance.css?v=1">
+<script src="audit/personal-appearance.js?v=1" defer></script>
 </head>
 <body>
 
@@ -2116,6 +2118,7 @@ window.jlShowSuccess=function(message){
 <div id="sidebar">
 
   <div class="sidebar-header">
+    <img id="jlPersonalLogo" src="./img/logov2.png" alt="Logo du garage">
     <h2>Menu</h2>
   </div>
 
@@ -2164,9 +2167,7 @@ window.jlShowSuccess=function(message){
   <!-- HEADER -->
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:10px;">
-      <img src="./img/logov2.png"
-           alt="Garage JL"
-     style="height:32px;">
+      
       <h1 style="font-size:18px;">Atelier Mécanique J.L</h1>
     </div>
     <div style="display:flex;gap:10px;align-items:center;">
@@ -3227,6 +3228,17 @@ window.jlShowSuccess=function(message){
         <button id="jlThemeToggle" type="button" role="switch" aria-checked="false" aria-labelledby="jlThemeLabel" title="Passer en thème clair"><span class="jl-theme-knob" aria-hidden="true"></span></button>
         <span class="muted">Clair</span>
       </div>
+    </details>
+
+    <details class="jl-settings-backup jl-settings-options jl-settings-fold" id="jlPersonalAppearance">
+      <summary>🎨 Logo et fond d’écran</summary>
+      <div class="jl-personal-grid">
+        <section><strong>Logo du menu</strong><div class="jl-personal-logo-preview"><img id="jlLogoPreview" src="./img/logov2.png" alt="Aperçu du logo"></div><input id="jlLogoFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choisir un logo"><button type="button" id="jlLogoReset" class="ghost">Logo par défaut</button></section>
+        <section><strong>Fond d’écran</strong><div id="jlWallpaperPreview" class="jl-wallpaper-preview"><span>Aperçu du contenu</span></div><input id="jlWallpaperFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choisir un fond d’écran"><button type="button" id="jlWallpaperReset" class="ghost">Aucun fond d’écran</button></section>
+      </div>
+      <label class="jl-wallpaper-strength">Visibilité du fond <output id="jlWallpaperValue">15 %</output><input id="jlWallpaperStrength" type="range" min="5" max="25" step="5" value="15"></label>
+      <div class="muted">Préférences personnelles enregistrées pour ce compte et ce garage sur cet appareil. Les cartes restent opaques pour préserver la lisibilité.</div>
+      <div class="jl-settings-actions"><button id="jlAppearanceSave" type="button" disabled>Appliquer l’apparence</button><span id="jlAppearanceStatus" role="status" aria-live="polite" class="muted"></span></div>
     </details>
 
     <details class="jl-settings-backup jl-settings-options jl-settings-fold" id="jlCalendarSettings">
@@ -18490,6 +18502,7 @@ function initLinksModule() {
 
   // Informations d'affichage uniquement : les autorisations restent gérées par Supabase.
   function updateConnectedUserGreeting(){
+    window.dispatchEvent(new Event("jl-appearance-context"));
     const greeting=document.getElementById("headerGreeting");
     if(!greeting)return;
     if(!SUPABASE_USER?.id){greeting.textContent="Bonjour!";return;}
@@ -21725,5 +21738,6 @@ for(const page of ["page-suppliers","page-settings","page-quotes","page-workorde
   document.querySelector('[data-page="'+page+'"]')?.addEventListener("click",()=>jlSupplierRender());
 }
 </script>
+<script>window.jlGetAppearanceContext=()=>({user:SUPABASE_USER?.id||"",garage:ACTIVE_GARAGE_ID||""});</script>
 </body>
 </html>
