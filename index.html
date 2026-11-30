@@ -2107,6 +2107,8 @@ window.jlShowSuccess=function(message){
 };
 })();
 </script>
+<link rel="stylesheet" href="audit/release-notes.css?v=1.1.1">
+<script src="audit/release-notes.js?v=1.1.1" defer></script>
 </head>
 <body>
 
@@ -2151,6 +2153,7 @@ window.jlShowSuccess=function(message){
   <button class="navBtn" data-page="page-settings">⚙️ Paramètres</button>
 
   <div class="sidebar-footer">
+    <button type="button" id="jlReleaseOpen" aria-haspopup="dialog" aria-controls="jlReleaseDialog" class="jl-release-card" hidden></button>
     <button id="btnLogout" class="logout-sidebar-btn">
       Déconnecter
     </button>
