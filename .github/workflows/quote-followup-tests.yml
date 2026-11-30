@@ -1,0 +1,17 @@
+name: Quote follow-up TEST
+on:
+  push:
+    branches: [main]
+    paths: ['index.html','tests/quote-followup.test.cjs','.github/workflows/quote-followup-tests.yml']
+  workflow_dispatch:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/quote-followup.test.cjs
