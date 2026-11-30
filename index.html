@@ -2144,6 +2144,60 @@ window.jlShowSuccess=function(message){
 <script src="audit/release-notes.js?v=1.7.1" defer></script>
 <link rel="stylesheet" href="audit/personal-appearance.css?v=1">
 <script src="audit/personal-appearance.js?v=1" defer></script>
+<style id="jlMobileLayout">
+#jlMobileMenu{display:none}
+@media screen and (max-width:800px){
+ body{padding:0!important}
+ #sidebar{position:sticky;top:0;width:100%;height:auto;max-height:65dvh;overflow-y:auto;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:7px 10px;border-right:0;border-bottom:1px solid var(--border)}
+ #sidebar .sidebar-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0}
+ #sidebar .sidebar-header #jlPersonalLogo{width:auto!important;height:34px!important;max-width:130px!important;object-fit:contain;margin:0!important}
+ #sidebar .sidebar-header h2{display:none}
+ #jlMobileMenu{display:block;min-height:40px;flex:0 0 auto}
+ #sidebar.jl-mobile-ready:not(.jl-mobile-open)>.navBtn,#sidebar.jl-mobile-ready:not(.jl-mobile-open)>.sidebar-footer{display:none}
+ #sidebar>.navBtn{min-height:40px;transform:none!important}
+ #sidebar .sidebar-footer{margin-top:0}
+ #sidebar #s06SidebarTimer{margin:0;max-width:100%}
+ #sidebar #s06SidebarTimer .s06-timer-details{display:none}
+ #sidebar #s06SidebarTimer .s06-timer-time{font-size:20px}
+ #sidebar #s06SidebarTimer .s06-timer-controls button{min-height:36px}
+ .topbar{position:static;left:0;height:auto;min-height:48px;padding:8px 10px;flex-wrap:wrap;gap:6px}
+ .topbar>div{min-width:0;flex-wrap:wrap;gap:5px!important}
+ .topbar h1{margin:0;font-size:15px!important;overflow-wrap:anywhere}
+ #appPages{padding:10px;min-width:0}
+ #appPages .page,#appPages .card,#appPages .stat-card{min-width:0;max-width:100%}
+ #appPages .card{padding:11px}
+ #appPages :is(input,select,textarea),.modal :is(input,select,textarea),.modal-backdrop :is(input,select,textarea){min-width:0;max-width:100%;font-size:16px}
+ #appPages button,.modal button,.modal-backdrop button{max-width:100%;min-height:34px}
+ #appPages :is(.module-search-toolbar,.jl-finance-filters,.jl-appointment-row-actions){flex-wrap:wrap;min-width:0}
+ #appPages :is(.module-search-toolbar,.jl-finance-filters)>*{min-width:0;max-width:100%}
+ #appPages :is(.s08-quotes-table,.s08-editor-lines,.s08-viewer-table,.jl-supplier-table-wrap,#woListCard,#servicesList){max-width:100%;overflow-x:auto}
+ #servicesList .s07-service-grid{min-width:760px}
+ #appPages :is(#clientsTable,#vehiclesTable,#historyTable,#historyWOTable,#historyQuoteTable,#woPartsTable,#woLaborTable),#invoiceEditContent table{display:block;width:100%!important;min-width:0!important;max-width:100%;overflow-x:auto}
+ #appPages :is(#clientsTable,#vehiclesTable,#historyTable,#historyWOTable,#historyQuoteTable,#woPartsTable,#woLaborTable) :is(th,td),#invoiceEditContent table :is(th,td){min-width:85px;overflow-wrap:anywhere}
+ #appPages #vehiclesTable :is(.s07-sticky-col-1,.s07-sticky-col-2){position:static!important}
+ #page-quotes .s08-line-add{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-quotes .s08-line-add>*{min-width:0;max-width:100%}
+ .modal-panel,.modal-box{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto}
+ #page-dashboard .jl-finance-chart{max-width:100%}
+ #page-dashboard .jl-finance-chart[data-mode="month"]{grid-template-columns:minmax(100px,160px)}
+ #page-schedule .jl-schedule-day{height:78px!important;padding:2px}
+ #page-schedule .jl-schedule-day-button{flex-wrap:wrap;justify-content:flex-start;gap:1px;min-height:22px}
+ #page-schedule .jl-planned-hours{font-size:8px;padding:0 1px}
+ #page-schedule .jl-schedule-mini{font-size:9px;padding:1px}
+ #page-schedule .jl-schedule-more{font-size:9px;right:1px;bottom:1px;padding:0 2px}
+ #page-schedule .jl-schedule-full-item.note{flex-wrap:wrap}
+ #page-schedule .jl-schedule-full-item.note>span{flex-basis:180px!important}
+}
+@media screen and (max-width:480px){
+ #page-dashboard .jl-finance-summary{gap:5px}
+ #page-dashboard .jl-finance-summary>div{padding:7px}
+ #page-quotes .s08-line-add{grid-template-columns:minmax(0,1fr)}
+ #page-quotes .s08-line-add>*{grid-column:1!important}
+ #page-schedule .jl-schedule-weekdays{font-size:10px}
+ #appPages .invoice-totals-grid>*{min-width:0;max-width:100%}
+}
+@media print{#jlMobileMenu{display:none!important}}
+</style>
 </head>
 <body>
 
@@ -2153,6 +2207,7 @@ window.jlShowSuccess=function(message){
   <div class="sidebar-header">
     <img id="jlPersonalLogo" src="./img/logov2.png" alt="Logo du garage">
     <h2>Menu</h2>
+    <button type="button" id="jlMobileMenu" aria-expanded="false" aria-controls="sidebar">☰ Menu</button>
   </div>
 
   <!-- S06-F04c : panneau visuel permanent, aucune minuterie ni action reelle. -->
@@ -2197,6 +2252,19 @@ window.jlShowSuccess=function(message){
 
 </div>
 
+<script>
+(function(){
+ const sidebar=document.getElementById("sidebar"),button=document.getElementById("jlMobileMenu");
+ if(!sidebar||!button)return;
+ const mobile=window.matchMedia("(max-width:800px)");
+ function setOpen(open){sidebar.classList.toggle("jl-mobile-open",open);button.setAttribute("aria-expanded",String(open));button.textContent=open?"✕ Fermer":"☰ Menu";}
+ sidebar.classList.add("jl-mobile-ready");setOpen(false);
+ button.addEventListener("click",()=>setOpen(!sidebar.classList.contains("jl-mobile-open")));
+ sidebar.addEventListener("click",event=>{if(mobile.matches&&event.target.closest(".navBtn")){setOpen(false);window.scrollTo(0,0);}});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&mobile.matches&&sidebar.classList.contains("jl-mobile-open")){setOpen(false);button.focus();}});
+ if(mobile.addEventListener)mobile.addEventListener("change",()=>setOpen(false));
+})();
+</script>
   <!-- HEADER -->
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:10px;">
