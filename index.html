@@ -531,6 +531,7 @@ input[type="checkbox"]{
     #page-dashboard .jl-dashboard-row-title{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:650}
     #page-dashboard .jl-dashboard-row-subtitle{display:block;color:var(--muted);margin-top:3px}
     #page-dashboard .jl-dashboard-row-detail{display:block;margin-top:3px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #page-dashboard #lastWorkOrdersBox .jl-dashboard-row-detail{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;line-height:1.35}
     #page-dashboard .jl-dashboard-tag{font-size:11px;padding:2px 6px;border-radius:5px;border:1px solid var(--border);font-weight:650}
     #page-dashboard .jl-dashboard-tag[data-kind="partial"]{color:#f5c542}
     #page-dashboard .jl-dashboard-tag[data-kind="paid"]{color:#77d69a}
@@ -654,6 +655,11 @@ input[type="checkbox"]{
     #page-dashboard .jl-day-appointment{display:grid;grid-template-columns:115px 1fr;gap:10px;padding:9px;border:1px solid rgba(239,97,97,.42);border-left:3px solid #ef6161;background:rgba(239,97,97,.07);border-radius:7px}
     #page-dashboard .jl-day-appointment button{color:inherit;text-align:left;border:0;background:none;cursor:pointer}
     #page-dashboard .jl-day-appointment strong{color:#ef8a8a}
+    .jl-work-description{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;font-weight:400;margin-top:4px;min-width:0}
+    #page-dashboard .jl-day-appointment{grid-template-columns:115px minmax(0,1fr);align-items:start}
+    #page-dashboard .jl-day-appointment>button{min-width:0;padding:0}
+    #page-dashboard .jl-day-appointment>.jl-appointment-row-actions{grid-column:2;margin-top:0;justify-content:flex-end}
+    @media(max-width:600px){#page-dashboard .jl-day-appointment>.jl-appointment-row-actions{grid-column:1}}
     #page-dashboard .jl-day-note-item{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid rgba(93,169,255,.40);border-left:3px solid #5da9ff;background:rgba(93,169,255,.07);border-radius:6px;padding:9px}
     @media(max-width:600px){#page-dashboard .jl-day-appointment{grid-template-columns:1fr}}
     @media(max-width:700px){#page-dashboard .jl-calendar-week{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1577,7 +1583,7 @@ button.link:hover{
 #page-workorders #woListCard #woTable td:first-child{font-size:12px;font-weight:650;overflow-wrap:anywhere;word-break:normal}
 #page-workorders #woListCard #woTable td:nth-child(5){font-size:12px}
 #page-workorders #woListCard #woTable td.wo-description{
-  max-width:none!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;
+  max-width:none!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere;vertical-align:top;
 }
 #page-workorders #woListCard #woTable td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
 #page-workorders #woListCard #woTable .status-badge{max-width:100%;padding:5px 7px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
@@ -9366,9 +9372,7 @@ const isPaid = invoice && invoice.status === "paid";
           <b title="${escapeHTML(kmTip)}">${escapeHTML(kmLabel)}</b>${kmDisplay.source === "vehicle" ? '<span class="muted" title="Valeur provenant de la fiche véhicule"> *</span>' : ""}
         </div>
       </td>
-      <td class="wo-description" title="${escapeHTML(String(wo.description || ''))}" style="max-width:260px;min-width:160px;white-space:normal;overflow-wrap:anywhere;">
-        ${escapeHTML(String(wo.description || '').slice(0,90))}${String(wo.description || '').length > 90 ? '…' : ''}
-      </td>
+      <td class="wo-description" title="${escapeHTML(String(wo.description || ''))}">${escapeHTML(String(wo.description || ''))}</td>
       <td>
         <span class="status-badge status-${wo.status}">
           ${statusLabel}
@@ -15031,7 +15035,8 @@ function jlScheduleDayRender(){
     const first=document.createElement("strong"),desc=document.createElement("span");
     first.textContent=String(ap.time||"—")+" · "+String(q.quote_number||"SO")+" · "+
       String(q.content.clientName||"Client")+(jlQuoteCompleted(q)?" · ✓ Terminé":"");
-    desc.textContent="\n"+[q.content.vehicleLabel,q.content.description].filter(Boolean).join(" · ");
+    desc.className="jl-work-description";
+    desc.textContent=[q.content.vehicleLabel,q.content.description].filter(Boolean).join("\n");
     link.append(first,desc);
     jlScheduleDragBind(link,q);
     link.addEventListener("click",()=>jlAppointmentOpen(q));
@@ -16007,8 +16012,8 @@ function jlDayAgendaRender(){
     const title=document.createElement("strong");
     title.textContent=String(q.quote_number||"SO")+" · "+String(q.content.clientName||"Client")+(jlQuoteCompleted(q)?" · ✓ Terminé":"");
     if(jlQuoteCompleted(q))open.disabled=true;
-    const description=document.createElement("span");description.style.display="block";
-    description.textContent=[q.content.vehicleLabel,q.content.description].filter(Boolean).join(" · ");
+    const description=document.createElement("span");description.className="jl-work-description";
+    description.textContent=[q.content.vehicleLabel,q.content.description].filter(Boolean).join("\n");
     open.append(title,description);
     jlScheduleDragBind(open,q);
     open.addEventListener("click",()=>jlAppointmentOpen(q));
@@ -16574,12 +16579,12 @@ jlDashboardFillList("lastWorkOrdersBox",activeWO.map(wo=>{
   const labor=(Array.isArray(wo.labor)?wo.labor:[]).reduce((total,l)=>
     total+s06LaborLineAmount(l),0);
   const estimate=parts+labor;
-  const desc=String(wo.description||wo.problem||wo.desc||"").replace(/\s+/g," ").trim();
+  const desc=String(wo.description||wo.problem||wo.desc||"");
   return {
     title:"#"+String(wo.number||"—")+" · "+money(estimate)+" $ estimés",
     subtitle:String(wo.clientName||"Client inconnu")+
       (wo.vehicleLabel?" · "+String(wo.vehicleLabel):""),
-    detail:desc.length>95?desc.slice(0,95)+"…":desc,
+    detail:desc,
     onClick:()=>openWorkOrderFromDashboard(wo.id)
   };
 }),"Aucun bon de travail en cours.");
