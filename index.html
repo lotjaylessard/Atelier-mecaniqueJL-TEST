@@ -3433,6 +3433,15 @@ window.jlShowSuccess=function(message){
       </div>
     </details>
 
+    <details class="jl-settings-backup jl-settings-options" id="jlCatalogSettings">
+      <summary>📦 Pièces, Services et Forfaits</summary>
+      <div class="jl-settings-toggle-grid" style="margin-top:10px">
+        <label><input type="checkbox" id="jlConsumablesEnabled"> Appliquer un frais fixe de consommables</label>
+        <label>Montant fixe avant taxes ($)<input id="jlConsumablesAmount" type="number" min="0" step="0.01" value="0" /></label>
+      </div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Ajout automatique aux pièces des nouvelles soumissions et des nouveaux BT directs. Une soumission convertie conserve ses lignes et son prix, sans ajout en double.</p>
+    </details>
+
     <details class="jl-settings-backup jl-settings-options" id="jlDashboardOptions">
       <summary>📊 Dashboard</summary>
       <div class="jl-settings-toggle-grid">
@@ -8511,6 +8520,7 @@ function s07VehicleHeader(wo){
       vehicleKm = vehObj.km;
     }
   }
+const consumables=jlConsumablesNewPart();
 const wo = {
     id: Date.now(),
     number: generateNextBTNumber(client.name),
@@ -8526,9 +8536,9 @@ const wo = {
     notes: "",          // 📝 notes techniques
     attachments: [],
     status: "en_cours",
-    parts: [],
+    parts: consumables?[consumables]:[],
     labor: [],
-    estimateTotal: 0
+    estimateTotal: consumables?consumables.total:0
   };
 
 
@@ -9228,6 +9238,28 @@ function woRemoveLabor(woId,index){
 // 1.9 — Vehicle follow-ups, stored in the existing garage-scoped client snapshot.
 
 /* Forfaits : modèles indépendants, stockés dans les paramètres du garage courant. */
+function jlConsumablesConfig(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE.settings)||"{}")?.consumablesFee;
+    const amount=Number(saved?.amount??0),cents=Math.round(amount*100);
+    return {enabled:saved?.enabled===true,amount:Number.isFinite(amount)&&amount>=0&&Number.isSafeInteger(cents)?cents/100:0};
+  }catch(_){return {enabled:false,amount:0};}
+}
+function jlConsumablesSettingsUI(){
+  const config=jlConsumablesConfig(),enabled=$("jlConsumablesEnabled"),amount=$("jlConsumablesAmount");
+  if(enabled)enabled.checked=config.enabled;
+  if(amount)amount.value=String(config.amount);
+}
+function jlConsumablesNewPart(){
+  const config=jlConsumablesConfig();
+  if(!jlFutureContext()||!config.enabled||config.amount<=0)return null;
+  return {name:"Frais de consommables",number:"",supplier:"",qty:1,cost:0,rate:config.amount,total:config.amount};
+}
+function jlConsumablesNewQuoteLines(){
+  const part=jlConsumablesNewPart();if(!part)return [];
+  const cents=Math.round(part.rate*100);
+  return [{type:"part",description:part.name,number:"",supplier:"",qty:1,costCents:0,priceCents:cents,amountCents:cents}];
+}
 function jlPackageCategories(){return [...document.querySelectorAll("#srvCategory option")].map(o=>o.value).filter(Boolean);}
 function jlPackageCategory(row){return jlPackageCategories().includes(row?.category)?row.category:"Divers";}
 function jlPackageRows(){
@@ -11582,6 +11614,7 @@ function initSettings(){
   if($('settingQuoteValidityDays'))
     $('settingQuoteValidityDays').value=Number.isInteger(Number(SETTINGS.quoteValidityDays))&&Number(SETTINGS.quoteValidityDays)>=1&&Number(SETTINGS.quoteValidityDays)<=365?SETTINGS.quoteValidityDays:15;
 
+  jlConsumablesSettingsUI();
   if($('saveSettings')){
     $('saveSettings').addEventListener('click', async ()=>{
       const button=$('saveSettings');
@@ -11611,12 +11644,15 @@ function initSettings(){
         }
         const interestRate=Number($("jlInterestRate").value),interestDays=Number($("jlInterestDays").value);
         if(!Number.isFinite(interestRate)||interestRate<0||interestRate>100||!Number.isInteger(interestDays)||interestDays<0||interestDays>365||($("jlInterestEnabled").checked&&interestRate<=0)){if(status)status.textContent="Vérifie le taux annuel et le délai des intérêts.";return;}
+        const consumablesEnabled=$("jlConsumablesEnabled").checked,consumablesRaw=$("jlConsumablesAmount").value,consumablesAmount=Number(consumablesRaw),consumablesCents=Math.round(consumablesAmount*100);
+        if(!Number.isFinite(consumablesAmount)||consumablesAmount<0||!Number.isSafeInteger(consumablesCents)||(consumablesEnabled&&(!consumablesRaw.trim()||consumablesCents<=0))){if(status)status.textContent="Indique un montant de consommables valide et supérieur à zéro si le frais est activé.";return;}
         const previousRate=Number(SETTINGS.defaultHourlyRate || 0);
         SETTINGS.garageName=$('settingGarageName').value.trim() || SETTINGS.garageName;
         SETTINGS.gst=gst;
         SETTINGS.qst=qst;
         SETTINGS.defaultHourlyRate=rate;
         SETTINGS.quoteValidityDays=days;
+        SETTINGS.consumablesFee={enabled:consumablesEnabled,amount:consumablesCents/100};
         SETTINGS.invoiceInterest={enabled:$("jlInterestEnabled").checked,annualRate:interestRate,graceDays:interestDays};
         // Un changement de taux met à jour les services horaires existants.
         // Ne jamais modifier les forfaits ni les lignes déjà inscrites dans les BT.
@@ -19075,6 +19111,8 @@ function initLinksModule() {
   if($("jlInterestEnabled"))$("jlInterestEnabled").checked=SETTINGS.invoiceInterest?.enabled===true;
   if($("jlInterestRate"))$("jlInterestRate").value=SETTINGS.invoiceInterest?.annualRate??0;
   if($("jlInterestDays"))$("jlInterestDays").value=SETTINGS.invoiceInterest?.graceDays??30;
+  SETTINGS.consumablesFee=saved.consumablesFee||{enabled:false,amount:0};
+  jlConsumablesSettingsUI();
   updateGarageNameUI();
 }
 
@@ -20575,9 +20613,10 @@ if (window.garageSupabase) {
   start.addEventListener("click",()=>{
     if(!editor.hidden)return;
     editingQuote=null;
+    lines=jlConsumablesNewQuoteLines();
     editor.hidden=false;
     if(quotesListCard)quotesListCard.hidden=true;
-    populateCatalogs();
+    populateCatalogs();render();
     clientLookup.value="";closeClientResults();
     start.textContent="Brouillon ouvert";
     start.disabled=true;
