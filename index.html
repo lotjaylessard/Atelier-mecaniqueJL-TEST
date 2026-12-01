@@ -2867,7 +2867,7 @@ window.jlShowSuccess=function(message){
         <div class="module-search-toolbar">
           <button id="btnAddVehicle" type="button">➕ Ajouter véhicule</button>
           <input id="vehicleSearch" type="search" aria-label="Rechercher un véhicule" placeholder="🔎 Rechercher dans toutes les caractéristiques du véhicule..." />
-          <label style="display:flex;align-items:center;gap:5px"><input id="jlFutureFilter" type="checkbox" onchange="renderVehiclesPage()"> Avec suivis</label>
+          <label style="display:inline-flex;flex:0 0 auto;width:auto;align-items:center;gap:7px;white-space:nowrap;font-size:13px;cursor:pointer"><input id="jlFutureFilter" type="checkbox" style="appearance:auto;width:15px!important;min-width:15px!important;max-width:15px!important;height:15px!important;flex:0 0 15px;margin:0;padding:0;accent-color:var(--accent)" onchange="renderVehiclesPage()"> Avec suivis</label>
         </div>
         <div id="vehicleResultCount" class="module-result-count" role="status" aria-live="polite"></div>
         <div class="s07-vehicle-scroll" role="region" aria-label="Tableau des véhicules, défilement horizontal" tabindex="0" style="overflow-x:auto;max-width:100%;border-radius:6px;">
@@ -9258,10 +9258,10 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   };
   const rows=jlFutureOpen(v),closed=jlFutureRows(v).filter(x=>x&&x.status!=="open");
   host.replaceChildren();
-  const details=el("details");details.open=rows.length>0;details.className="card";
+  const details=el("details");details.open=rows.length>0||closed.length>0;details.className="card";
   const summary=el("summary","Travaux à prévoir ("+rows.length+")");summary.style.cursor="pointer";details.append(summary);
   const body=el("div");body.style.cssText="display:grid;gap:8px;margin-top:10px";details.append(body);host.append(details);
-  const form=el("form");form.hidden=true;form.style.cssText="display:grid;gap:6px";form.hidden=true;
+  const form=el("form");form.style.cssText="display:none;gap:6px";
   const fields={};let editing=null;
   function field(name,label,type){const l=el("label",label);const f=el(type==="textarea"?"textarea":type==="select"?"select":"input");if(!["textarea","select"].includes(type))f.type=type;f.style.cssText="width:100%;box-sizing:border-box";l.append(f);form.append(l);fields[name]=f;return f;}
   field("description","Travail recommandé","text").maxLength=300;
@@ -9283,8 +9283,8 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   form.append(dateBox);showDateMode();
   function readTargetDate(){if(dateMode.value!=="month")return dateInput.value;if(!monthSelect.value)return "";const y=Number(yearInput.value);return Number.isInteger(y)&&y>=1&&y<=9999?String(y).padStart(4,"0")+"-"+monthSelect.value:"invalid";}
   const km=field("km","Kilométrage cible (facultatif)","number");km.min="1";km.step="1";
-  const save=el("button","Enregistrer");save.type="submit";form.append(save,button("Annuler",()=>{form.hidden=true;}));
-  function edit(row){if(!allowed())return;editing=row||null;for(const k of Object.keys(fields))fields[k].value=String(row?.[k]??(k==="priority"?"planned":""));const target=String(row?.date||"");dateMode.value=target.length===7?"month":"day";monthSelect.value=target.length===7?target.slice(5,7):"";yearInput.value=target.length===7?target.slice(0,4):new Date().getFullYear();showDateMode();form.hidden=false;details.open=true;fields.description.focus();}
+  const save=el("button","Enregistrer");save.type="submit";form.append(save,button("Annuler",()=>{form.style.display="none";}));
+  function edit(row){if(!allowed())return;editing=row||null;for(const k of Object.keys(fields))fields[k].value=String(row?.[k]??(k==="priority"?"planned":""));const target=String(row?.date||"");dateMode.value=target.length===7?"month":"day";monthSelect.value=target.length===7?target.slice(5,7):"";yearInput.value=target.length===7?target.slice(0,4):new Date().getFullYear();showDateMode();form.style.display="grid";details.open=true;fields.description.focus();}
   form.onsubmit=e=>{e.preventDefault();const values=jlFutureValid({...Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])),date:readTargetDate()});if(!values){alert("Vérifie la description, la date et le kilométrage.");return;}if(!allowed())return;
     const existing=jlFutureRows(current());if(editing&&!existing.some(x=>x.id===editing.id&&x.status==="open"))return;
     const row=editing?{...editing,...values,updatedAt:new Date().toISOString()}:{...values,id:crypto.randomUUID(),status:"open",createdAt:new Date().toISOString(),sourceWoId:woId||null};
@@ -9305,7 +9305,20 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     }
     body.append(item);
   }
-  if(closed.length){const history=el("details");history.append(el("summary","Historique des suivis ("+closed.length+")"));for(const row of closed.slice().reverse())history.append(el("div",(row.status==="done"?"✓ Réalisé — ":"Annulé — ")+row.description+" · "+String(row.closedAt||"").slice(0,10),"muted"));body.append(history);}
+  const history=el("details");history.style.cssText="border-top:1px solid var(--border);padding-top:9px";
+  const historyTitle=el("summary","Historique des suivis ("+closed.length+")");historyTitle.style.cursor="pointer";history.append(historyTitle);
+  if(!closed.length)history.append(el("div","Aucun suivi réalisé ou annulé.","muted"));
+  for(const row of closed.slice().sort((a,b)=>String(b.closedAt||"").localeCompare(String(a.closedAt||"")))){
+    const item=el("div");item.style.cssText="border-bottom:1px solid var(--border);padding:8px 0;display:grid;gap:4px;overflow-wrap:anywhere";
+    item.append(el("strong",row.description));
+    const status=el("span",row.status==="done"?"✓ Réalisé":"Annulé");status.style.color=row.status==="done"?"#57a880":"var(--muted)";
+    const meta=el("small");meta.append(status,document.createTextNode(" · "+String(row.closedAt||"").slice(0,10)));item.append(meta);
+    if(row.notes)item.append(el("div",row.notes,"muted"));
+    const linked=WORKORDERS.find(w=>row.completedWoId!=null&&String(w.id)===String(row.completedWoId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId));
+    if(linked)item.append(el("small","BT : "+linked.number,"muted"));
+    history.append(item);
+  }
+  body.append(history);
 }
 function jlFutureNewWO(){
   const host=$("jlFutureNewWO");if(!host)return;host.replaceChildren();
