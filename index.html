@@ -9248,7 +9248,7 @@ function jlFutureGroups(rows,woId){
 }
 function jlFutureMount(host,clientId,vehicleId,woId=""){
   if(!host)return;
-  const v=jlLiveVehicle(clientId,vehicleId);if(!v){host.replaceChildren();return;}
+  const v=jlLiveVehicle(clientId,vehicleId);if(!v){host.textContent="Travaux à prévoir — véhicule non lié à ce BT. Ouvre la fiche véhicule pour gérer ses suivis.";host.classList.add("muted");return;}
   const garage=ACTIVE_GARAGE_ID,user=SUPABASE_USER?.id;
   const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
   const button=(text,fn)=>{const b=el("button",text,"ghost");b.type="button";b.onclick=fn;return b;};
@@ -10193,6 +10193,7 @@ function openWorkOrderDetail(wo){
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
 </div>
+<div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
 <div class="card">
@@ -10273,6 +10274,7 @@ function openWorkOrderDetail(wo){
   // rendu des lignes
   woRenderLines(wo);
   jlWoRenderNotes(wo);
+  jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
 
   // 🔥 RENDU PHOTOS & FICHIERS
 initWorkOrderAttachments(wo);
