@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.8.3",date:"2026-11-30",title:"Mises à jour plus fiables",items:["Détection des nouvelles versions et actualisation volontaire depuis le menu.","Protection des modifications non synchronisées et retrait de l’ancien cache applicatif."]},
 {version:"1.8.2",date:"2026-11-30",title:"Informations des véhicules",items:["Actualisation des renseignements des véhicules dans les bons de travail et soumissions actifs liés à une fiche.","Conservation des factures payées et du kilométrage historique."]},
 {version:"1.8.1",date:"2026-11-30",title:"Factures sans frais",items:["Clôture des factures à 0 $ sans mode de paiement ni encaissement fictif.","Conservation de l’historique et des contrôles des paiements."]},
 {version:"1.8.0",date:"2026-11-30",title:"Interface mobile",items:["Menu rétractable et accès permanent à la minuterie sur téléphone.","Adaptation des tableaux, formulaires, fenêtres et calendriers aux petits écrans, sans refonte du bureau."]},
@@ -21,9 +22,52 @@ const releases=[
 {version:"1.0.0",date:"2026-11-25",title:"Base multi-garages",items:["Séparation des données et des accès des garages.","Corrections du flux soumission, bon de travail, facture, paiement et archivage.","Améliorations des tableaux, de la gestion des pièces et des services.","Protection de l’historique des paiements et corrections de synchronisation.","Calendriers personnels et planification des rendez-vous."]}
 ];
 function node(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
+// Check the published release without trusting cached versioned assets.
+function compareVersions(a,b){
+  if(!/^\d+\.\d+\.\d+$/.test(a)||!/^\d+\.\d+\.\d+$/.test(b))return 0;
+  const x=a.split(".").map(Number),y=b.split(".").map(Number);
+  for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i]?1:-1;
+  return 0;
+}
+function startUpdateCheck(anchor){
+  const script=document.querySelector('script[src*="audit/release-notes.js?v="]');
+  const installed=script?new URL(script.src).searchParams.get("v"):null;
+  if(!installed)return;
+  const button=node("button","", "jl-release-card");button.id="jlUpdateAvailable";button.type="button";button.hidden=true;
+  anchor.after(button);
+  let latest="",checking=false,lastCheck=0;
+  async function check(){
+    if(checking||document.hidden||Date.now()-lastCheck<60000||navigator.onLine===false)return;
+    checking=true;lastCheck=Date.now();
+    try{
+      const url=new URL("audit/release-notes.js",document.baseURI);
+      url.searchParams.set("check",String(Date.now()));
+      const response=await fetch(url,{cache:"no-store",credentials:"same-origin"});
+      if(!response.ok)return;
+      const source=await response.text();
+      const found=source.match(/const releases=\[\s*\{version:"(\d+\.\d+\.\d+)"/);
+      if(!found||compareVersions(found[1],installed)<=0)return;
+      latest=found[1];button.textContent="↻ Mise à jour "+latest+" disponible";button.hidden=false;
+    }catch(_){/* Offline or deployment in progress: retry on next check. */}
+    finally{checking=false;}
+  }
+  button.addEventListener("click",()=>{
+    try{
+      if(typeof hasUnconfirmedCloudChanges!=="function"||hasUnconfirmedCloudChanges()||typeof CLOUD_DATA_READY==="undefined"||!CLOUD_DATA_READY){
+        alert("Attends que le garage soit synchronisé avant la mise à jour.");return;
+      }
+      if(!confirm("Actualiser le logiciel ? Termine ou enregistre d’abord tout formulaire en cours."))return;
+      const url=new URL(location.href);url.searchParams.set("jl_version",latest);url.searchParams.set("jl_reload",String(Date.now()));location.replace(url.href);
+    }catch(_){alert("Actualisation indisponible pour le moment.");}
+  });
+  window.addEventListener("focus",check);
+  window.addEventListener("online",()=>{lastCheck=0;void check();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void check();});
+  setInterval(check,5*60*1000);void check();
+}
 function init(){
 const btn=document.getElementById("jlReleaseOpen");if(!btn||document.getElementById("jlReleaseDialog"))return;
-const current=releases[0];btn.append(node("span","Version "+current.version,"jl-release-version"),node("span","Historique des mises à jour ›","jl-release-link"));btn.hidden=false;
+const current=releases[0];btn.append(node("span","Version "+current.version,"jl-release-version"),node("span","Historique des mises à jour ›","jl-release-link"));btn.hidden=false;startUpdateCheck(btn);
 const dialog=node("dialog",null,"jl-release-dialog");dialog.id="jlReleaseDialog";dialog.setAttribute("aria-labelledby","jlReleaseTitle");
 const header=node("header",null,"jl-release-header"),heading=node("h2","Mises à jour");heading.id="jlReleaseTitle";const close=node("button","×","jl-release-close ghost");close.type="button";close.setAttribute("aria-label","Fermer");header.append(heading,close);
 const body=node("div",null,"jl-release-body");body.append(node("p","Version installée : "+current.version,"jl-release-current"));
