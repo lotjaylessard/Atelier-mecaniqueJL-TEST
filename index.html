@@ -10888,7 +10888,8 @@ setTimeout(() => {
       saveWorkOrders();
     });
     woRenderLines(wo);
-    initWorkOrderAttachments(wo);
+    jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
+initWorkOrderAttachments(wo);
 
     // === AJOUT PIÈCE MANUELLE ===
 const manualBtn = document.getElementById("woAddPartManual");
@@ -11146,7 +11147,6 @@ if (stopBtn){
 }
 
 
-jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
 const saveBtn = $("woSaveBtn");
 if (saveBtn){
   saveBtn.onclick = () => {
