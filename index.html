@@ -3474,7 +3474,7 @@ window.jlShowSuccess=function(message){
       <p class="muted" style="font-size:12px;margin:8px 0 0">Ajout automatique aux pièces des nouvelles soumissions et des nouveaux BT directs. Une soumission convertie conserve ses lignes et son prix, sans ajout en double.</p>
     </details>
 
-    <details class="jl-settings-backup jl-settings-options" id="jlInspectionSettings"><summary>📋 Fiches de travail et inspections</summary><div id="jlInspectionSettingsBody"></div></details>
+    
 <details class="jl-settings-backup jl-settings-options" id="jlDashboardOptions">
       <summary>📊 Dashboard</summary>
       <div class="jl-settings-toggle-grid">
@@ -4714,7 +4714,7 @@ function showPage(id){
 
     case "page-settings":
   loadSettings();
-  window.jlInspectionSettings?.();
+  
   if(typeof jlScheduleInitSettings==="function")jlScheduleInitSettings();
   break;
 
@@ -8581,7 +8581,7 @@ const wo = {
   return;
 }
 
-wo.inspections=window.jlInspectionSeed?.(wo,[...document.querySelectorAll(".jl-inspection-new-choice:checked")].map(x=>x.value))||[];
+
 WORKORDERS.push(wo);
 saveWorkOrders();
 renderWorkOrders();
@@ -9295,7 +9295,7 @@ function jlConsumablesNewQuoteLines(){
   const cents=Math.round(part.rate*100);
   return [{type:"part",description:part.name,number:"",supplier:"",qty:1,costCents:0,priceCents:cents,amountCents:cents}];
 }
-function jlPackageTaskLabel(pkg){if(!pkg?.inspectionTemplateId)return "";const t=window.JLInspectionCore?.templates(SETTINGS).find(x=>x.id===pkg.inspectionTemplateId);return " · "+(t?"📋 Fiche : "+t.name:"⚠ Fiche indisponible");}
+function jlPackageTaskLabel(pkg){return "";}
 function jlPackageCategories(){return [...document.querySelectorAll("#srvCategory option")].map(o=>o.value).filter(Boolean);}
 function jlPackageCategory(row){return jlPackageCategories().includes(row?.category)?row.category:"Divers";}
 function jlPackageRows(){
@@ -9317,7 +9317,7 @@ function jlPackageAddToWO(wo,pkgId){
     const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return false;
     const pkg=jlPackageRows().find(x=>x.id===pkgId);if(!pkg||!Array.isArray(pkg.lines)||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return false;
     const oldParts=(current.parts||[]).slice(),oldLabor=(current.labor||[]).slice(),oldInspections=current.inspections;
-    let newTask=null;if(pkg.inspectionTemplateId){const model=window.JLInspectionCore.templates(SETTINGS).find(t=>t.id===pkg.inspectionTemplateId);if(!model){alert("La fiche de travail associée à ce forfait est introuvable. Modifie le forfait.");return false;}if(!woCanEditNotes(current)||isWorkOrderLocked(current)){alert("Impossible d’ajouter cette fiche à ce BT.");return false;}newTask=window.jlInspectionSeed(current,[model.id])[0];if(!newTask)return false;newTask.sourcePackageId=pkg.id;newTask.sourcePackageName=pkg.name;}
+    let newTask=null;if(false&&pkg.inspectionTemplateId){const model=window.JLInspectionCore.templates(SETTINGS).find(t=>t.id===pkg.inspectionTemplateId);if(!model){alert("La fiche de travail associée à ce forfait est introuvable. Modifie le forfait.");return false;}if(!woCanEditNotes(current)||isWorkOrderLocked(current)){alert("Impossible d’ajouter cette fiche à ce BT.");return false;}newTask=window.jlInspectionSeed(current,[model.id])[0];if(!newTask)return false;newTask.sourcePackageId=pkg.id;newTask.sourcePackageName=pkg.name;}
     if(!validateAndUpdateVehicleKM(current))return false;
     current.parts=[...oldParts,...pkg.lines.filter(l=>l.type==="part").map(l=>({name:l.description,number:l.number||"",supplier:l.supplier||"",qty:l.qty,cost:l.cost,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
     current.labor=[...oldLabor,...pkg.lines.filter(l=>l.type==="labor").map(l=>({description:l.description,hours:l.qty,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
@@ -9401,7 +9401,7 @@ function jlPackageRender(){
     });table.append(body);sum();
   }
   function sum(){const total=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.price)?l.qty*l.price:0),0),cost=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.cost)?l.qty*l.cost:0),0);totals.textContent="Coûtant : "+money(cost)+" $ · Vente : "+money(total)+" $ · Profit : "+money(total-cost)+" $";}
-  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier un forfait":"Ajouter un forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";category.value=row?jlPackageCategory(row):"Entretien";task.replaceChildren(new Option("Aucune fiche",""));for(const t of window.JLInspectionCore.templates(SETTINGS))task.add(new Option(t.name,t.id));if(row?.inspectionTemplateId&&!Array.from(task.options).some(o=>o.value===row.inspectionTemplateId))task.add(new Option("Modèle supprimé — choisir une fiche",row.inspectionTemplateId));task.value=row?.inspectionTemplateId||"";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();form.scrollIntoView({block:"start",behavior:"smooth"});name.focus();}
+  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier un forfait":"Ajouter un forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";category.value=row?jlPackageCategory(row):"Entretien";task.replaceChildren(new Option("Aucune fiche",""));for(const t of (window.JLInspectionCore?.templates(SETTINGS)||[]))task.add(new Option(t.name,t.id));if(row?.inspectionTemplateId&&!Array.from(task.options).some(o=>o.value===row.inspectionTemplateId))task.add(new Option("Modèle supprimé — choisir une fiche",row.inspectionTemplateId));task.value=row?.inspectionTemplateId||"";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();form.scrollIntoView({block:"start",behavior:"smooth"});name.focus();}
   pick.append(selector,btn("+ Ajouter",()=>{
     if(!selector.value)return;const [kind,i]=selector.value.split(":");const item=loadArrayFromStorage(kind==="part"?STORAGE.parts:STORAGE.services)[Number(i)];if(!item)return;
     const hourly=kind==="labor"&&!(Number(item.priceFixed)>0)&&Number(item.hours)>0;
@@ -9409,7 +9409,7 @@ function jlPackageRender(){
   }),btn("+ Ligne personnalisée",()=>{draft.push({type:"part",description:"",number:"",supplier:"",qty:1,cost:0,price:0});redraw();}));
   const scroll=e("div");scroll.style.overflowX="auto";scroll.append(table);
   const formHead=e("div","","jl-package-form-head");formHead.append(heading,btn("Annuler",()=>{if(confirm("Fermer le formulaire sans enregistrer les modifications ?"))form.hidden=true;}));
-  const fields=e("div","","jl-package-fields"),nameLabel=e("label","Nom du forfait"),descLabel=e("label","Description (optionnel)");nameLabel.append(name);descLabel.append(description);fields.append(nameLabel,categoryLabel,descLabel,taskLabel);
+  const fields=e("div","","jl-package-fields"),nameLabel=e("label","Nom du forfait"),descLabel=e("label","Description (optionnel)");nameLabel.append(name);descLabel.append(description);fields.append(nameLabel,categoryLabel,descLabel);
   form.append(formHead,fields,pick,scroll,totals,btn("Enregistrer",()=>{
     if(!allowed())return;
     if(!name.value.trim()||!draft.length||!draft.every(jlPackageValidLine)){status.textContent="Indique un nom et des lignes valides.";return;}
@@ -9436,7 +9436,7 @@ function jlPackageRender(){
     for(const [k,label] of fieldsForList){const b=btn(label+" "+(sortKey===k?(sortDirection==="asc"?"▲":"▼"):"↕"),()=>{if(sortKey===k)sortDirection=sortDirection==="asc"?"desc":"asc";else{sortKey=k;sortDirection="asc";}renderList();});b.className="module-sort-button";b.style.justifySelf=["count","cost","price","profit"].includes(k)?"end":"start";b.setAttribute("aria-label","Trier par "+label);header.append(b);}const actionsTitle=e("span","Actions");actionsTitle.style.textAlign="right";header.append(actionsTitle);results.append(header);
     for(const row of rows){
       const line=e("div","",gridClass+" jl-package-row");
-      const packageName=e("div");packageName.append(e("strong",row.name));if(row.inspectionTemplateId){const t=window.JLInspectionCore.templates(SETTINGS).find(x=>x.id===row.inspectionTemplateId);packageName.append(e("div","Fiche : "+(t?.name||"Modèle indisponible"),"muted"));}line.append(packageName,e("span",row.description||"—"),e("span",jlPackageCategory(row)),e("span",String(row.lines.length),"jl-package-number"),e("span",money(costOf(row))+" $","jl-package-number"),e("span",money(priceOf(row))+" $","jl-package-number"),e("span",money(priceOf(row)-costOf(row))+" $","jl-package-number"));
+      const packageName=e("div");packageName.append(e("strong",row.name));if(false&&row.inspectionTemplateId){const t=window.JLInspectionCore.templates(SETTINGS).find(x=>x.id===row.inspectionTemplateId);packageName.append(e("div","Fiche : "+(t?.name||"Modèle indisponible"),"muted"));}line.append(packageName,e("span",row.description||"—"),e("span",jlPackageCategory(row)),e("span",String(row.lines.length),"jl-package-number"),e("span",money(costOf(row))+" $","jl-package-number"),e("span",money(priceOf(row))+" $","jl-package-number"),e("span",money(priceOf(row)-costOf(row))+" $","jl-package-number"));
       const actions=e("div","","jl-catalog-actions");
       const edit=iconButton("Modifier",'<path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/>',()=>open(row),"jl-edit-icon");
       const duplicate=iconButton("Dupliquer",'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',()=>open(row,true));
@@ -10364,7 +10364,7 @@ function openWorkOrderDetail(wo){
       </p>
     </div>
 
-    <div id="jlInspectionWO" class="no-print"></div>
+    
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0">Pièces</h3><div id="jlPackageWO" class="no-print" hidden></div></div>
       <table id="woPartsTable">
@@ -10496,7 +10496,7 @@ function openWorkOrderDetail(wo){
   // rendu des lignes
   woRenderLines(wo);
   jlWoRenderNotes(wo);
-  window.jlInspectionMount?.($("jlInspectionWO"),wo);
+  
     jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
   jlPackageMountWO($("jlPackageWO"),wo);
 
@@ -10691,7 +10691,7 @@ $("woDetailCard").style.display = "block";
         <option value="">Sélectionner un client d'abord</option>
       </select>
 
-      <div id="jlFutureNewWO"></div><div id="jlInspectionNewWO"></div>
+      <div id="jlFutureNewWO"></div>
       <label>Description</label>
       <textarea id="woDescription" style="min-height:100px;"></textarea>
 
@@ -10699,7 +10699,7 @@ $("woDetailCard").style.display = "block";
     </div>
   `;
 
-  window.jlInspectionNewPicker?.();
+  
   // Remplir clients
   const cSel = $("woClientSelect");
   cSel.innerHTML = `<option value="">Sélectionner</option>`;
@@ -10848,7 +10848,7 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
-  <div id="jlInspectionWO" class="no-print"></div>
+  
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -11115,7 +11115,7 @@ setTimeout(() => {
       saveWorkOrders();
     });
     woRenderLines(wo);
-    window.jlInspectionMount?.($("jlInspectionWO"),wo);
+    
     jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
   jlPackageMountWO($("jlPackageWO"),wo);
 initWorkOrderAttachments(wo);
@@ -20576,7 +20576,7 @@ if (window.garageSupabase) {
   updateCostVisibility();
   get("s08CatalogPart")?.addEventListener("change",()=>prefill("part"));
   get("s08CatalogService")?.addEventListener("change",()=>prefill("service"));
-  get("jlQuotePackageAdd")?.addEventListener("click",()=>{if(saving||editor.hidden||!jlFutureContext())return;const select=get("jlQuotePackage"),pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;const next=pkg.lines.map(l=>({type:l.type,description:l.description,qty:l.qty,priceCents:moneyCents(l.price),amountCents:Math.round(l.qty*moneyCents(l.price)),...(l.type==="part"?{costCents:moneyCents(l.cost),number:l.number||"",supplier:String(l.supplier||"").slice(0,80)}:{})}));if(pkg.inspectionTemplateId){const t=window.JLInspectionCore.templates(SETTINGS).find(t=>t.id===pkg.inspectionTemplateId);if(!t){error.textContent="Fiche de travail introuvable : modifie le forfait.";return;}const snapshot=window.JLInspectionCore.create(t,{id:"pending"},null,crypto.randomUUID(),new Date().toISOString());const task={...snapshot,sourcePackageId:pkg.id,sourcePackageName:pkg.name};for(const line of next)line.workTask=task;}lines.push(...next);select.value="";error.textContent="";render();});
+  get("jlQuotePackageAdd")?.addEventListener("click",()=>{if(saving||editor.hidden||!jlFutureContext())return;const select=get("jlQuotePackage"),pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;const next=pkg.lines.map(l=>({type:l.type,description:l.description,qty:l.qty,priceCents:moneyCents(l.price),amountCents:Math.round(l.qty*moneyCents(l.price)),...(l.type==="part"?{costCents:moneyCents(l.cost),number:l.number||"",supplier:String(l.supplier||"").slice(0,80)}:{})}));if(false&&pkg.inspectionTemplateId){const t=window.JLInspectionCore.templates(SETTINGS).find(t=>t.id===pkg.inspectionTemplateId);if(!t){error.textContent="Fiche de travail introuvable : modifie le forfait.";return;}const snapshot=window.JLInspectionCore.create(t,{id:"pending"},null,crypto.randomUUID(),new Date().toISOString());const task={...snapshot,sourcePackageId:pkg.id,sourcePackageName:pkg.name};for(const line of next)line.workTask=task;}lines.push(...next);select.value="";error.textContent="";render();});
 
   // S08 : clic sur une cellule pour modifier une ligne, Enter ou ✓ pour confirmer.
   // Toutes les modifications restent dans le brouillon jusqu'à l'enregistrement.
@@ -20604,7 +20604,7 @@ if (window.garageSupabase) {
       ];
       values.forEach((val,i)=>{
         const cell=document.createElement("td");cell.textContent=val;
-        if(i===1&&line.workTask?.id&&!lines.slice(0,index).some(l=>l.workTask?.id===line.workTask.id)){const hint=document.createElement("div");hint.className="muted";hint.textContent="Fiche de travail : "+line.workTask.title;cell.append(hint);}
+        if(false&&i===1&&line.workTask?.id&&!lines.slice(0,index).some(l=>l.workTask?.id===line.workTask.id)){const hint=document.createElement("div");hint.className="muted";hint.textContent="Fiche de travail : "+line.workTask.title;cell.append(hint);}
         if(i===8&&(part||line.type==="labor"))cell.classList.add(profitCents<0?"s08-profit-negative":profitCents>0?"s08-profit-positive":"s08-profit-neutral");
         if([1,4,6].includes(i)||(part&&[2,3,5].includes(i))){
           cell.tabIndex=0;cell.setAttribute("role","button");
@@ -22469,6 +22469,6 @@ for(const page of ["page-suppliers","page-settings","page-quotes","page-workorde
 }
 </script>
 <script>window.jlGetAppearanceContext=()=>({user:SUPABASE_USER?.id||"",garage:ACTIVE_GARAGE_ID||""});</script>
-<link rel="stylesheet" href="audit/inspection.css?v=6"><script src="audit/inspection-core.js?v=2"></script><script src="audit/inspection-ui.js?v=7"></script>
+<!-- Module inspections suspendu : voir branche paused/inspections-checklists-20261201. -->
 </body>
 </html>
