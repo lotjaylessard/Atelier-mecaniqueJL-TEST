@@ -3469,11 +3469,11 @@ window.jlShowSuccess=function(message){
       <summary>🔒 Sauvegardes et sécurité</summary>
       <div class="muted jl-settings-hint">État : <strong id="jlBackupSyncStatus">à vérifier</strong></div>
       <div class="jl-settings-actions">
-        <button id="btnExportData" type="button">📤 Exporter toutes les données</button>
+        <button id="btnExportData" type="button">📤 Exporter les données (.json)</button>
         <input type="file" id="importBackupFile" style="display:none;" />
-        <button id="btnImportData" type="button" class="ghost">📥 Importer un backup (.json)</button>
+        <button id="btnImportData" type="button" class="ghost">📥 Vérifier une sauvegarde (.json)</button>
       </div>
-      <p id="jlBackupAudit" class="muted jl-settings-hint" hidden>Export JSON : données du garage et soumissions. Pièces jointes : références seulement, fichiers binaires non inclus.</p>
+      <p id="jlBackupAudit" class="muted jl-settings-hint">Export JSON : données du garage et soumissions du compte connecté. Les fichiers joints, photos et autres tables cloud (horaire, minuterie) ne sont pas inclus intégralement. La vérification ne restaure aucune donnée.</p>
       <p id="jlBackupStatus" class="muted jl-settings-hint" role="status" aria-live="polite"></p>
     </details>
 
@@ -6509,6 +6509,7 @@ function getCloudSyncDisplayState(){
   if (CLOUD_SYNC_FAILED) return {text:"⚠ Erreur de synchronisation", color:"#ff8080", detail:"Sauvegarde non confirmée : ne ferme pas la page avant récupération."};
   if (!SUPABASE_USER?.id || !ACTIVE_GARAGE_ID) return {text:"☁ Cloud non connecté", color:"#c3c3c3", detail:"Session ou garage non identifié."};
   if (!CLOUD_DATA_READY) return {text:"⚠ Cloud indisponible", color:"#ffbf69", detail:"Chargement ou synchronisation bloqués. Les données locales peuvent différer."};
+  if(navigator.onLine===false)return {text:"⚠ Hors ligne",color:"#ffd166",detail:CLOUD_SYNC_DIRTY?"Modifications locales en attente du retour Internet. Ne ferme pas la page.":"Connexion Internet indisponible."};
   if (CLOUD_SYNC_IN_PROGRESS || CLOUD_SYNC_PENDING || CLOUD_SYNC_DIRTY || cloudSyncTimer !== null) {
     return {text:"↻ Enregistrement en cours", color:"#ffd166", detail:"Modifications locales en attente de confirmation Supabase."};
   }
@@ -6583,6 +6584,15 @@ function warnBeforeLeavingWithPendingCloudChanges(event){
   event.returnValue = "";
 }
 window.addEventListener("beforeunload", warnBeforeLeavingWithPendingCloudChanges);
+// Retry only pending writes in the existing verified garage context.
+window.addEventListener("online",()=>{
+  if(!CLOUD_DATA_READY||CLOUD_SYNC_FAILED||CLOUD_SYNC_IN_PROGRESS||
+     !SUPABASE_USER?.id||!ACTIVE_GARAGE_ID||!CLOUD_SYNC_DIRTY)return;
+  clearTimeout(cloudSyncTimer);cloudSyncTimer=null;
+  void pushLocalDataToCloud();
+});
+window.addEventListener("offline",()=>{renderCloudSyncIndicator();});
+
 
 // Ne lit que les variables de sauvegarde existantes ; n'initie jamais de sauvegarde.
 document.addEventListener("DOMContentLoaded", () => {
@@ -6616,6 +6626,7 @@ function garageSnapshotsEquivalent(a, b) {
 }
 
 async function pushLocalDataToCloud(){
+  if(navigator.onLine===false)return; // Keep dirty state until online; never bypass version checks.
 
   if (!SUPABASE_USER?.id || !ACTIVE_GARAGE_ID || !CLOUD_DATA_READY) {
   console.warn("Sauvegarde cloud bloquée : session, garage ou données non prêts.");
@@ -6809,7 +6820,7 @@ if (error) {
   CLOUD_SYNC_IN_PROGRESS = false;
 
 
-  if (CLOUD_DATA_READY && (CLOUD_SYNC_PENDING || CLOUD_SYNC_DIRTY)) {
+  if (navigator.onLine!==false && CLOUD_DATA_READY && (CLOUD_SYNC_PENDING || CLOUD_SYNC_DIRTY)) {
     CLOUD_SYNC_PENDING = false;
 
     console.log("Nouvelles modifications détectées : sauvegarde supplémentaire programmée.");
@@ -17979,7 +17990,8 @@ async function exportAllData(){
         "Fichiers physiques joints aux BT non inclus : chemins/references uniquement",
         "Soumissions du compte connecte uniquement : les soumissions d autres membres ne sont pas incluses",
         "Profils utilisateurs et autorisations Supabase non inclus",
-        "Historique des versions Supabase et sessions de connexion non inclus"
+        "Historique des versions Supabase et sessions de connexion non inclus",
+        "Photos fournisseurs et autres tables cloud distinctes (horaire, minuterie) non incluses intégralement"
       ]
     };
     payload.integrity={algorithm:"SHA-256",digest:await garageBackupDigest(payload)};
@@ -18003,7 +18015,7 @@ async function exportAllData(){
     const blob=new Blob([json],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
-    link.href=url;link.download="garage_TEST_donnees_sans_fichiers_"+new Date().toISOString().slice(0,10)+".json";
+    link.href=url;link.download="garage_donnees_sans_fichiers_"+new Date().toISOString().slice(0,10)+".json";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     info("✓ JSON créé : "+check.data.notes.length+" notes, "+check.data.workorders.length+
