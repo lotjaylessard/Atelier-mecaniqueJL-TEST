@@ -47,6 +47,10 @@ function startUpdateCheck(anchor){
       const source=await response.text();
       const found=source.match(/const releases=\[\s*\{version:"(\d+\.\d+\.\d+)"/);
       if(!found||compareVersions(found[1],installed)<=0)return;
+      // A release note can arrive before the corresponding HTML during deployment.
+      const page=new URL("index.html",document.baseURI);page.searchParams.set("check",String(Date.now()));
+      const pageResponse=await fetch(page,{cache:"no-store",credentials:"same-origin"});
+      if(!pageResponse.ok||!(await pageResponse.text()).includes("audit/release-notes.js?v="+found[1]+'"'))return;
       latest=found[1];button.textContent="↻ Mise à jour "+latest+" disponible";button.hidden=false;
     }catch(_){/* Offline or deployment in progress: retry on next check. */}
     finally{checking=false;}
@@ -67,11 +71,12 @@ function startUpdateCheck(anchor){
 }
 function init(){
 const btn=document.getElementById("jlReleaseOpen");if(!btn||document.getElementById("jlReleaseDialog"))return;
-const current=releases[0];btn.append(node("span","Version "+current.version,"jl-release-version"),node("span","Historique des mises à jour ›","jl-release-link"));btn.hidden=false;startUpdateCheck(btn);
+const installed=new URL(document.querySelector('script[src*="audit/release-notes.js?v="]').src).searchParams.get("v");
+const current=releases.find(r=>r.version===installed)||releases[0];btn.append(node("span","Version "+current.version,"jl-release-version"),node("span","Historique des mises à jour ›","jl-release-link"));btn.hidden=false;startUpdateCheck(btn);
 const dialog=node("dialog",null,"jl-release-dialog");dialog.id="jlReleaseDialog";dialog.setAttribute("aria-labelledby","jlReleaseTitle");
 const header=node("header",null,"jl-release-header"),heading=node("h2","Mises à jour");heading.id="jlReleaseTitle";const close=node("button","×","jl-release-close ghost");close.type="button";close.setAttribute("aria-label","Fermer");header.append(heading,close);
 const body=node("div",null,"jl-release-body");body.append(node("p","Version installée : "+current.version,"jl-release-current"));
-releases.forEach((r,i)=>{const section=node("details",null,"jl-release-entry");section.open=i===0;const summary=node("summary");summary.append(node("strong","v"+r.version),node("span",r.title,"jl-release-name"),node("time",r.date));summary.lastChild.dateTime=r.date;const ul=node("ul");r.items.forEach(item=>ul.append(node("li",item)));section.append(summary,ul);body.append(section);});
+releases.filter(r=>compareVersions(r.version,current.version)<=0).forEach((r,i)=>{const section=node("details",null,"jl-release-entry");section.open=i===0;const summary=node("summary");summary.append(node("strong","v"+r.version),node("span",r.title,"jl-release-name"),node("time",r.date));summary.lastChild.dateTime=r.date;const ul=node("ul");r.items.forEach(item=>ul.append(node("li",item)));section.append(summary,ul);body.append(section);});
 body.append(node("p","Historique initial reconstitué à partir des améliorations précédentes. Les numéros de version sont attribués à partir de ce suivi.","jl-release-note"));dialog.append(header,body);document.body.append(dialog);
 btn.addEventListener("click",()=>{if(!dialog.open)dialog.showModal();});close.addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener("close",()=>btn.focus());
 }
