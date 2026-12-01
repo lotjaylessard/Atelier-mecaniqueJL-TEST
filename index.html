@@ -9219,9 +9219,21 @@ function jlFutureOpen(v){return jlFutureRows(v).filter(x=>x&&x.status==="open").
 function jlFutureValid(input){
   const description=String(input.description??"").trim(),notes=String(input.notes??"").trim(),date=String(input.date??"").trim(),km=String(input.km??"").trim();
   if(!description||description.length>300||notes.length>1500||!["watch","planned","urgent"].includes(input.priority))return null;
-  if(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))return null;
+  if(date){
+    if(!/^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(date)||date.slice(0,4)==="0000")return null;
+    const full=date.length===7?date+"-01":date;
+    if(!Number.isFinite(Date.parse(full))||new Date(full).toISOString().slice(0,10)!==full)return null;
+  }
   if(km&&(!/^\d+$/.test(km)||!Number.isSafeInteger(Number(km))||Number(km)<1))return null;
   return {description,notes,priority:input.priority,date,km:km?Number(km):null};
+}
+function jlFutureDateLabel(date){
+  if(!date)return "";
+  if(/^\d{4}-\d{2}$/.test(date)){
+    const d=new Date(date+"-01T12:00:00Z");
+    return Number.isFinite(d.getTime())?d.toLocaleDateString("fr-CA",{month:"long",year:"numeric",timeZone:"UTC"}):date;
+  }
+  return date;
 }
 function jlFutureBadge(v){
   const rows=jlFutureOpen(v);if(!rows.length)return "";
@@ -9255,10 +9267,25 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   field("description","Travail recommandé","text").maxLength=300;
   const priority=field("priority","Priorité","select");for(const [value,label] of [["watch","À surveiller"],["planned","À prévoir"],["urgent","Urgent"]])priority.add(new Option(label,value));
   field("notes","Notes (facultatif)","textarea").maxLength=1500;
-  field("date","Date cible (facultatif)","date");const km=field("km","Kilométrage cible (facultatif)","number");km.min="1";km.step="1";
+  const dateBox=el("div");dateBox.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:end";
+  const dateMode=el("select");dateMode.setAttribute("aria-label","Précision de la date cible");
+  for(const [value,label] of [["day","Date précise"],["month","Mois seulement"]])dateMode.add(new Option(label,value));
+  const dateLabel=el("label","Date cible (facultatif)");dateLabel.style.cssText="flex:1;min-width:140px";
+  const dateInput=el("input");dateInput.type="date";dateInput.style.cssText="width:100%;box-sizing:border-box;color-scheme:light dark";fields.date=dateInput;
+  dateLabel.append(dateInput);dateBox.append(dateLabel,dateMode);
+  const monthBox=el("div");monthBox.style.cssText="display:flex;gap:6px;align-items:center;flex:1;min-width:160px";
+  const monthSelect=el("select");monthSelect.setAttribute("aria-label","Mois cible");monthSelect.add(new Option("Mois",""));
+  for(let m=1;m<=12;m++){const val=String(m).padStart(2,"0");monthSelect.add(new Option(new Date(Date.UTC(2024,m-1,1)).toLocaleDateString("fr-CA",{month:"long",timeZone:"UTC"}),val));}
+  const yearInput=el("input");yearInput.type="number";yearInput.min="1";yearInput.max="9999";yearInput.step="1";yearInput.setAttribute("aria-label","Année cible");yearInput.style.width="95px";monthBox.append(monthSelect,yearInput);dateBox.append(monthBox);
+  const calendar=button("📅",()=>{try{if(typeof dateInput.showPicker==="function")dateInput.showPicker();else dateInput.focus();}catch(_){dateInput.focus();}});calendar.title="Ouvrir le calendrier";calendar.setAttribute("aria-label","Ouvrir le calendrier");dateBox.append(calendar);
+  function showDateMode(){const month=dateMode.value==="month";dateInput.style.display=month?"none":"";monthBox.style.display=month?"flex":"none";calendar.style.display=month?"none":"";}
+  dateMode.onchange=()=>{if(dateMode.value==="month"&&dateInput.value){monthSelect.value=dateInput.value.slice(5,7);yearInput.value=dateInput.value.slice(0,4);}showDateMode();};
+  form.append(dateBox);showDateMode();
+  function readTargetDate(){if(dateMode.value!=="month")return dateInput.value;if(!monthSelect.value)return "";const y=Number(yearInput.value);return Number.isInteger(y)&&y>=1&&y<=9999?String(y).padStart(4,"0")+"-"+monthSelect.value:"invalid";}
+  const km=field("km","Kilométrage cible (facultatif)","number");km.min="1";km.step="1";
   const save=el("button","Enregistrer");save.type="submit";form.append(save,button("Annuler",()=>{form.hidden=true;}));
-  function edit(row){if(!allowed())return;editing=row||null;for(const k of Object.keys(fields))fields[k].value=String(row?.[k]??(k==="priority"?"planned":""));form.hidden=false;details.open=true;fields.description.focus();}
-  form.onsubmit=e=>{e.preventDefault();const values=jlFutureValid(Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])));if(!values){alert("Vérifie la description, la date et le kilométrage.");return;}if(!allowed())return;
+  function edit(row){if(!allowed())return;editing=row||null;for(const k of Object.keys(fields))fields[k].value=String(row?.[k]??(k==="priority"?"planned":""));const target=String(row?.date||"");dateMode.value=target.length===7?"month":"day";monthSelect.value=target.length===7?target.slice(5,7):"";yearInput.value=target.length===7?target.slice(0,4):new Date().getFullYear();showDateMode();form.hidden=false;details.open=true;fields.description.focus();}
+  form.onsubmit=e=>{e.preventDefault();const values=jlFutureValid({...Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])),date:readTargetDate()});if(!values){alert("Vérifie la description, la date et le kilométrage.");return;}if(!allowed())return;
     const existing=jlFutureRows(current());if(editing&&!existing.some(x=>x.id===editing.id&&x.status==="open"))return;
     const row=editing?{...editing,...values,updatedAt:new Date().toISOString()}:{...values,id:crypto.randomUUID(),status:"open",createdAt:new Date().toISOString(),sourceWoId:woId||null};
     persist(editing?existing.map(x=>x.id===editing.id?row:x):[...existing,row]);
@@ -9269,7 +9296,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   for(const row of rows){
     const item=el("div");item.style.cssText="border:1px solid var(--border);border-radius:6px;padding:8px;display:grid;gap:5px;overflow-wrap:anywhere";
     const title=el("strong",row.description);title.style.color=row.priority==="urgent"?"#ef7777":row.priority==="planned"?"#d6a529":"#57a880";item.append(title);
-    const meta=[{watch:"À surveiller",planned:"À prévoir",urgent:"Urgent"}[row.priority],row.date,row.km?row.km.toLocaleString("fr-CA")+" km":""].filter(Boolean).join(" · ");item.append(el("small",meta,"muted"));
+    const meta=[{watch:"À surveiller",planned:"À prévoir",urgent:"Urgent"}[row.priority],jlFutureDateLabel(row.date),row.km?row.km.toLocaleString("fr-CA")+" km":""].filter(Boolean).join(" · ");item.append(el("small",meta,"muted"));
     if(row.notes)item.append(el("div",row.notes));
     if(allowed()){
       const actions=el("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
