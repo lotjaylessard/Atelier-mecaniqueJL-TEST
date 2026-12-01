@@ -2598,7 +2598,7 @@ window.jlShowSuccess=function(message){
         <input id="s08ClientEmail" type="hidden">
         <input id="s08VehicleLabel" type="hidden">
         <label style="display:block;margin-top:10px">Travaux proposés<textarea id="s08QuoteDescription" rows="2" placeholder="Description des travaux"></textarea></label>
-        <h3 style="margin-top:16px">Pièces et main-d’œuvre</h3>
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-top:16px;"><h3 style="margin:0;flex:0 0 auto;">Pièces et main-d’œuvre</h3><details class="jl-compact-help" style="margin:0;min-width:0;"><summary class="jl-help-control" aria-label="Afficher l’aide" title="Afficher l’aide">?</summary><p class="muted">Le choix préremplit les champs ci-dessous. Clique ensuite sur « Ajouter la ligne ». Les catalogues restent inchangés.</p></details></div>
         <div class="s08-catalog-pickers">
           <label>Pièce existante
             <select id="s08CatalogPart" aria-label="Choisir une pièce enregistrée"><option value="">— Sélectionner une pièce —</option></select>
@@ -2606,7 +2606,6 @@ window.jlShowSuccess=function(message){
           <label>Service existant
             <select id="s08CatalogService" aria-label="Choisir un service enregistré"><option value="">— Sélectionner un service —</option></select>
           </label>
-          <details class="jl-compact-help"><summary class="jl-help-control" aria-label="Afficher l’aide" title="Afficher l’aide">?</summary><p class="muted">Le choix préremplit les champs ci-dessous. Clique ensuite sur « Ajouter la ligne ». Les catalogues restent inchangés.</p></details>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><select id="jlQuotePackage" aria-label="Choisir un forfait"><option value="">— Choisir un forfait —</option></select><button type="button" class="ghost" id="jlQuotePackageAdd">+ Ajouter le forfait</button></div>
         <div class="s08-line-add">
