@@ -9257,7 +9257,7 @@ function jlPackageAddToWO(wo,pkgId){
     woRenderLines(current);return true;
 }
 function jlPackageMountWO(host,wo){
-  if(!host)return;host.replaceChildren();
+  if(!host)return;host.replaceChildren();host.hidden=true;
   if(!jlFutureContext()||wo.__fromHistory||wo.__fromInvoice||!woCanEditFinancials(wo))return;
   const rows=jlPackageRows().filter(x=>Array.isArray(x.lines)&&x.lines.length&&x.lines.every(jlPackageValidLine));
   if(!rows.length)return;
@@ -9267,7 +9267,7 @@ function jlPackageMountWO(host,wo){
   add.onclick=()=>{
     if(jlPackageAddToWO(wo,select.value))select.value="";
   };
-  host.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";host.append(select,add);
+  host.hidden=false;host.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 300px;max-width:520px;margin:0";select.style.cssText="width:auto;flex:1 1 160px;min-width:0;margin:0";add.style.cssText="width:auto;flex:0 0 auto;white-space:nowrap;margin:0";host.append(select,add);
 }
 
 function jlPackageRender(){
@@ -10292,11 +10292,11 @@ function openWorkOrderDetail(wo){
       <button class="ghost" onclick="woAddLaborLine(window.__currentWO)">➕ Ajouter main-d’œuvre</button>
     </div>
 
+    <div id="jlPackageWO" class="no-print" hidden></div>
     <div class="card">
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
 </div>
-<div id="jlPackageWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -10838,13 +10838,16 @@ const statusLabel =
 
 
   <!-- RÉSUMÉ -->
-  <div class="card" style="text-align:right;">
+  <div class="card" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div id="jlPackageWO" class="no-print" hidden></div>
+    <div style="text-align:right;margin-left:auto;">
     <div class="muted">Pièces : <span id="woPartsTotal">0 $</span></div>
     <div class="muted">Main-d'œuvre : <span id="woLaborTotal">0 $</span></div>
     <h3 style="margin-top:10px;">Total estimé : <span id="woEstimateTotal">0 $</span></h3>
     <div class="muted" style="margin-top:6px;">Profit pièces estimé : <span id="woEstimatedPartsProfit" style="font-weight:600;">0 $</span></div>
     <div class="muted" style="margin-top:4px;">Profit main-d'œuvre estimé : <span id="woEstimatedLaborProfit" style="font-weight:600;">0 $</span></div>
     <div style="margin-top:6px;"><b>Profit total estimé :</b> <span id="woEstimatedProfit" style="color:#4CAF50;font-weight:700;">0 $</span></div>
+    </div>
   </div>
 
 
@@ -10863,7 +10866,6 @@ const statusLabel =
   </div>
   <div id="jlWoNotesHistory"></div>
 </div>
-<div id="jlPackageWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
