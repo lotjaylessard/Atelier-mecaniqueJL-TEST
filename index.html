@@ -10360,6 +10360,7 @@ function openWorkOrderDetail(wo){
       </p>
     </div>
 
+    <div id="jlInspectionWO" class="no-print"></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0">Pièces</h3><div id="jlPackageWO" class="no-print" hidden></div></div>
       <table id="woPartsTable">
@@ -10410,7 +10411,6 @@ function openWorkOrderDetail(wo){
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
 </div>
-<div id="jlInspectionWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -10844,6 +10844,7 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
+  <div id="jlInspectionWO" class="no-print"></div>
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -10980,7 +10981,6 @@ const statusLabel =
   </div>
   <div id="jlWoNotesHistory"></div>
 </div>
-<div id="jlInspectionWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -22464,6 +22464,6 @@ for(const page of ["page-suppliers","page-settings","page-quotes","page-workorde
 }
 </script>
 <script>window.jlGetAppearanceContext=()=>({user:SUPABASE_USER?.id||"",garage:ACTIVE_GARAGE_ID||""});</script>
-<link rel="stylesheet" href="audit/inspection.css?v=3"><script src="audit/inspection-core.js?v=1"></script><script src="audit/inspection-ui.js?v=3"></script>
+<link rel="stylesheet" href="audit/inspection.css?v=4"><script src="audit/inspection-core.js?v=1"></script><script src="audit/inspection-ui.js?v=4"></script>
 </body>
 </html>

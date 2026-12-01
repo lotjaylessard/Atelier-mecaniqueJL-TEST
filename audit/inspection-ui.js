@@ -17,8 +17,13 @@ function settings(){
 function mount(host,wo){
  if(!host||!wo)return;host.replaceChildren();const c=ctx(),id=String(wo.id),live=()=>WORKORDERS.find(w=>String(w.id)===id),rows=()=>Array.isArray(live()?.inspections)?live().inspections:[],readable=()=>valid(c)&&!!live(),allowed=()=>readable()&&!wo.__fromHistory&&!wo.__fromInvoice&&woCanEditNotes(live())&&!isWorkOrderLocked(live());if(!readable())return;
  function persist(next){if(!allowed())return false;const w=live(),old=w.inspections;w.inspections=next;try{saveWorkOrders();return true;}catch(e){w.inspections=old;alert("Sauvegarde impossible.");return false;}}
- const panel=el("details","","card"),summary=el("summary"),body=el("div");panel.append(summary,body);host.append(panel);
- function render(){summary.textContent="Tâches de travail ("+rows().filter(r=>r.status==="done").length+"/"+rows().length+")";body.replaceChildren();for(const r of rows()){const row=el("div","","jl-inspection-row");row.append(el("span",r.title+" · "+r.createdAt.slice(0,10)+" · "+(r.status==="done"?"Terminée":"Brouillon")),btn("Ouvrir",()=>open(r.id)));if(allowed()&&r.status==="draft"){const remove=btn("×",()=>{if(!allowed()||!rows().some(x=>x.id===r.id&&x.status==="draft"))return;if(confirm("Supprimer cette tâche et ses mesures ? Cette action est irréversible.")&&persist(rows().filter(x=>x.id!==r.id)))render();});remove.classList.add("jl-inspection-delete");remove.title="Supprimer la tâche";remove.setAttribute("aria-label","Supprimer "+r.title);row.append(remove);}body.append(row);}if(allowed()){const models=C.templates(SETTINGS),picker=sel(models.map(t=>[t.id,t.name+" ("+C.count(t)+" points)"]),"full");body.append(picker,btn("+ Ajouter une tâche",()=>{const t=models.find(t=>t.id===picker.value);if(!t||!allowed())return;const r=C.create(t,live(),jlWoNoteAuthor(),crypto.randomUUID(),new Date().toISOString());if(persist([...rows(),r])){render();open(r.id);}}));}}
+ const panel=el("section","","card jl-task-card"),header=el("div","","jl-task-header"),heading=el("h3","Tâches de travail"),counter=el("span","","jl-task-counter"),body=el("div");header.append(heading,counter);panel.append(header,body);host.append(panel);
+ function render(){
+ const list=rows(),done=list.filter(r=>r.status==="done").length;counter.textContent=done+"/"+list.length+" terminées";body.replaceChildren();
+ if(!list.length)body.append(el("p","Aucune tâche de travail.","muted jl-task-empty"));
+ for(const r of list){const row=el("div","","jl-task-row"),info=el("div","","jl-task-info"),name=el("strong",r.title),stats=C.stats(r),total=Object.values(stats).reduce((a,b)=>a+b,0),checked=total-stats[C.states[0]],state=r.status==="done"?"Terminée":checked?"En cours":"À faire",badge=el("span",state,"jl-task-badge");badge.dataset.state=r.status==="done"?"done":checked?"active":"todo";info.append(name,el("span",checked+"/"+total+" points vérifiés","muted"));const actions=el("div","","jl-task-actions");actions.append(btn("Ouvrir",()=>open(r.id)));if(allowed()&&r.status==="draft"){const remove=btn("×",()=>{if(!allowed()||!rows().some(x=>x.id===r.id&&x.status==="draft"))return;if(confirm("Supprimer cette tâche et ses mesures ? Cette action est irréversible.")&&persist(rows().filter(x=>x.id!==r.id)))render();});remove.classList.add("jl-inspection-delete");remove.title="Supprimer la tâche";remove.setAttribute("aria-label","Supprimer "+r.title);actions.append(remove);}else{const space=el("span","","jl-task-action-space");actions.append(space);}row.append(info,badge,actions);body.append(row);}
+ if(allowed()){const models=C.templates(SETTINGS),picker=sel([["","Choisir une tâche…"],...models.map(t=>[t.id,t.name+" ("+C.count(t)+" points)"] )],"");const bar=el("div","","jl-task-add");const add=btn("+ Ajouter",()=>{const t=models.find(t=>t.id===picker.value);if(!t||!allowed())return;const r=C.create(t,live(),jlWoNoteAuthor(),crypto.randomUUID(),new Date().toISOString());if(persist([...rows(),r])){render();open(r.id);}});add.disabled=true;picker.onchange=()=>add.disabled=!picker.value;bar.append(picker,add);body.append(bar);}
+ }
  function open(id){
  const current=()=>rows().find(r=>r.id===id),r=current();if(!readable()||!r)return;
  const page=document.getElementById("page-jl-inspection");if(!page)return;
@@ -44,7 +49,10 @@ function mount(host,wo){
  const legend=el("div","— N/I · ✓ Bon · ! Surveiller · ✕ Réparer · N/A","muted jl-inspection-legend");content.append(legend);
  const wheelGroup=["tires","brakes"].includes(g.id);
  const wheelItems=wheelGroup?g.items.filter(i=>i.position):[];
- const wheelPositions=["AVG","AVD","ARG","ARD"];
+ const dual=g.id==="tires"&&wheelItems.some(i=>["ARGI","ARDI"].includes(i.position));
+ const wheelPositions=dual?["AVG","AVD","ARG","ARGI","ARD","ARDI"]:["AVG","AVD","ARG","ARD"];
+ if(g.id==="tires"&&editable()&&!dual){top.append(btn("+ Roues jumelées",()=>{if(update(n=>{const section=grp(n);for(const [base,p] of [["ARG","ARGI"],["ARD","ARDI"]]){if(section.items.some(i=>i.position===p))continue;const source=section.items.find(i=>i.id===base+"-tire")||C.groups.find(g=>g.id==="tires").items.find(i=>i.id===base+"-tire");if(!source)continue;const item=JSON.parse(JSON.stringify(source));item.id=p+"-tire";item.position=p;item.label="Pneu intérieur arrière "+(p==="ARGI"?"gauche":"droit");item.values={};item.note="";item.recommendation="";item.state=C.states[0];section.items.push(item);}}))render();}));}
+ const wheelLabel=p=>dual?({ARG:"ARG ext.",ARGI:"ARG int.",ARD:"ARD ext.",ARDI:"ARD int."}[p]||p):p;
  const fieldSpec=(item,key,label,unit)=>item.fields.find(f=>f.key===key)||{key,label,unit};
  const wheelDetails=new Map();
  if(wheelItems.length){
@@ -54,7 +62,7 @@ function mount(host,wo){
  for(const p of wheelPositions){const items=wheelItems.filter(i=>i.position===p);if(!items.length)continue;
  const primary=items.find(i=>i.id===p+(tire?"-tire":"-pads"))||items[0],it=n=>grp(n).items.find(i=>i.id===primary.id);
  const tr=el("tr"),measure=el("td"),second=el("td"),states=el("td"),action=el("td");
- tr.append(el("td",p),el("td",tire?"Pneu / jante / flanc / valve":"Frein"),measure,second,states,action);
+ tr.append(el("td",wheelLabel(p)),el("td",tire?"Pneu / jante / flanc / valve":"Frein"),measure,second,states,action);
  const field1=fieldSpec(primary,tire?"depth":"liningMin",tire?"Profondeur":"Épaisseur minimale",tire?"32e":"mm");
  measure.append(fieldControl(field1,primary,it));
  if(tire)second.append(fieldControl(fieldSpec(primary,"pressure","Pression","PSI"),primary,it));
