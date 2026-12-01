@@ -2608,6 +2608,7 @@ window.jlShowSuccess=function(message){
           </label>
           <details class="jl-compact-help"><summary class="jl-help-control" aria-label="Afficher l’aide" title="Afficher l’aide">?</summary><p class="muted">Le choix préremplit les champs ci-dessous. Clique ensuite sur « Ajouter la ligne ». Les catalogues restent inchangés.</p></details>
         </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><select id="jlQuotePackage" aria-label="Choisir un forfait"><option value="">— Choisir un forfait —</option></select><button type="button" class="ghost" id="jlQuotePackageAdd">+ Ajouter le forfait</button></div>
         <div class="s08-line-add">
           <label>Type<select id="s08LineType"><option value="part">Pièce</option><option value="labor">Main-d’œuvre / Service</option><option value="other">Autre</option></select></label>
           <label>Description<input id="s08LineDescription" type="text" placeholder="Pièce ou travail à effectuer"></label>
@@ -9233,6 +9234,28 @@ function jlPackageSave(rows){
 function jlPackageValidLine(l){
   return l&&["part","labor"].includes(l.type)&&String(l.description||"").trim()&&Number.isFinite(l.qty)&&l.qty>0&&Number.isFinite(l.price)&&l.price>=0&&Number.isFinite(l.cost)&&l.cost>=0&&Number.isSafeInteger(Math.round(l.qty*Math.round(l.price*100)))&&Number.isSafeInteger(Math.round(l.qty*Math.round(l.cost*100)));
 }
+
+function jlPackageMountWO(host,wo){
+  if(!host)return;host.replaceChildren();
+  if(!jlFutureContext()||wo.__fromHistory||wo.__fromInvoice||!woCanEditFinancials(wo))return;
+  const rows=jlPackageRows().filter(x=>Array.isArray(x.lines)&&x.lines.length&&x.lines.every(jlPackageValidLine));
+  if(!rows.length)return;
+  const select=document.createElement("select");select.add(new Option("— Choisir un forfait —",""));
+  for(const row of rows)select.add(new Option(row.name,row.id));
+  const add=document.createElement("button");add.type="button";add.className="ghost";add.textContent="+ Ajouter le forfait";
+  add.onclick=()=>{
+    const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return;
+    const pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;
+    const oldParts=(current.parts||[]).slice(),oldLabor=(current.labor||[]).slice();
+    if(!validateAndUpdateVehicleKM(current))return;
+    current.parts=[...oldParts,...pkg.lines.filter(l=>l.type==="part").map(l=>({name:l.description,number:l.number||"",supplier:l.supplier||"",qty:l.qty,cost:l.cost,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
+    current.labor=[...oldLabor,...pkg.lines.filter(l=>l.type==="labor").map(l=>({description:l.description,hours:l.qty,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
+    try{if(persistActiveWO(current)===false)throw Error("Enregistrement refusé.");}catch(err){current.parts=oldParts;current.labor=oldLabor;woRenderLines(current);alert(err.message);return;}
+    woRenderLines(current);select.value="";
+  };
+  host.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";host.append(select,add);
+}
+
 function jlPackageRender(){
   const host=$("jlPackageHost");if(!host)return;
   host.replaceChildren();
@@ -10256,6 +10279,7 @@ function openWorkOrderDetail(wo){
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
 </div>
+<div id="jlPackageWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -10338,6 +10362,7 @@ function openWorkOrderDetail(wo){
   woRenderLines(wo);
   jlWoRenderNotes(wo);
   jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
+  jlPackageMountWO($("jlPackageWO"),wo);
 
   // 🔥 RENDU PHOTOS & FICHIERS
 initWorkOrderAttachments(wo);
@@ -10821,6 +10846,7 @@ const statusLabel =
   </div>
   <div id="jlWoNotesHistory"></div>
 </div>
+<div id="jlPackageWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -10952,6 +10978,7 @@ setTimeout(() => {
     });
     woRenderLines(wo);
     jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
+  jlPackageMountWO($("jlPackageWO"),wo);
 initWorkOrderAttachments(wo);
 
     // === AJOUT PIÈCE MANUELLE ===
@@ -20231,6 +20258,7 @@ if (window.garageSupabase) {
     };
     setup("s08CatalogPart",catalogParts,"une pièce");
     setup("s08CatalogService",catalogServices,"un service");
+    const packages=get("jlQuotePackage");if(packages){packages.replaceChildren(new Option("— Choisir un forfait —",""));for(const row of jlPackageRows())if(Array.isArray(row.lines)&&row.lines.length&&row.lines.every(jlPackageValidLine))packages.add(new Option(row.name,row.id));}
   }
   // S08 : recherche instantanée dans les clients déjà chargés, sans écriture.
   const clientLookup=get("s08ClientLookup"),clientResults=get("s08ClientResults");
@@ -20403,6 +20431,7 @@ if (window.garageSupabase) {
   updateCostVisibility();
   get("s08CatalogPart")?.addEventListener("change",()=>prefill("part"));
   get("s08CatalogService")?.addEventListener("change",()=>prefill("service"));
+  get("jlQuotePackageAdd")?.addEventListener("click",()=>{if(saving||editor.hidden||!jlFutureContext())return;const select=get("jlQuotePackage"),pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;const next=pkg.lines.map(l=>({type:l.type,description:l.description,qty:l.qty,priceCents:moneyCents(l.price),amountCents:Math.round(l.qty*moneyCents(l.price)),...(l.type==="part"?{costCents:moneyCents(l.cost),number:l.number||"",supplier:String(l.supplier||"").slice(0,80)}:{})}));lines.push(...next);select.value="";error.textContent="";render();});
 
   // S08 : clic sur une cellule pour modifier une ligne, Enter ou ✓ pour confirmer.
   // Toutes les modifications restent dans le brouillon jusqu'à l'enregistrement.
