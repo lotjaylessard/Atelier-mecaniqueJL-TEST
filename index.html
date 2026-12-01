@@ -9257,17 +9257,36 @@ function jlPackageAddToWO(wo,pkgId){
     woRenderLines(current);return true;
 }
 function jlPackageMountWO(host,wo){
-  if(!host)return;host.replaceChildren();host.hidden=true;
+  if(!host)return;host.replaceChildren();host.hidden=true;host.style.display="none";
   if(!jlFutureContext()||wo.__fromHistory||wo.__fromInvoice||!woCanEditFinancials(wo))return;
-  const rows=jlPackageRows().filter(x=>Array.isArray(x.lines)&&x.lines.length&&x.lines.every(jlPackageValidLine));
-  if(!rows.length)return;
-  const select=document.createElement("select");select.add(new Option("— Choisir un forfait —",""));
-  for(const row of rows)select.add(new Option(jlPackageCategory(row)+" · "+row.name,row.id));
-  const add=document.createElement("button");add.type="button";add.className="ghost";add.textContent="+ Ajouter le forfait";
-  add.onclick=()=>{
-    if(jlPackageAddToWO(wo,select.value))select.value="";
-  };
-  host.hidden=false;host.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 300px;max-width:520px;margin:0";select.style.cssText="width:auto;flex:1 1 160px;min-width:0;margin:0";add.style.cssText="width:auto;flex:0 0 auto;white-space:nowrap;margin:0";host.append(select,add);
+  const add=document.createElement("button");add.type="button";add.className="ghost";add.textContent="➕ Forfait enregistré";add.style.cssText="width:auto;margin:0";
+  add.onclick=()=>jlPackageOpenPicker(wo,add);
+  host.hidden=false;host.style.cssText="display:flex;justify-content:flex-end;margin:8px 0 12px";host.append(add);
+}
+function jlPackageOpenPicker(wo,trigger){
+  const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return;
+  document.getElementById("jlPackagePickerModal")?.remove();
+  const modal=document.createElement("div");modal.id="jlPackagePickerModal";modal.className="modal-backdrop";modal.style.display="flex";
+  const panel=document.createElement("div");panel.className="modal-panel";panel.style.cssText="width:700px;max-width:95vw;max-height:90vh;overflow-y:auto";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Choisir un forfait");
+  const make=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;if(cls)n.className=cls;return n;};
+  const search=make("input");search.type="search";search.placeholder="Rechercher un forfait…";search.setAttribute("aria-label","Rechercher un forfait");
+  const filter=make("select");filter.setAttribute("aria-label","Filtrer par catégorie");filter.add(new Option("Toutes les catégories",""));for(const cat of jlPackageCategories())filter.add(new Option(cat,cat));
+  const list=make("div");const close=()=>{modal.remove();document.removeEventListener("keydown",onKey);if(trigger?.isConnected)trigger.focus();};
+  const onKey=event=>{if(event.key==="Escape")close();};
+  const closeButton=make("button","Fermer","ghost");closeButton.type="button";closeButton.onclick=close;
+  const footer=make("div");footer.style.cssText="text-align:right;margin-top:15px";footer.append(closeButton);
+  function render(){
+    list.replaceChildren();const q=search.value.trim().toLocaleLowerCase("fr");
+    const rows=jlPackageRows().filter(p=>Array.isArray(p.lines)&&p.lines.length&&p.lines.every(jlPackageValidLine)&&(!filter.value||jlPackageCategory(p)===filter.value)&&(p.name+" "+(p.description||"")+" "+jlPackageCategory(p)).toLocaleLowerCase("fr").includes(q)).sort((a,b)=>jlPackageCategory(a).localeCompare(jlPackageCategory(b),"fr")||a.name.localeCompare(b.name,"fr"));
+    if(!rows.length)list.append(make("p","Aucun forfait trouvé.","muted"));
+    for(const p of rows){
+      const item=make("div");item.style.cssText="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+      const info=make("div");info.style.flex="1";info.append(make("b","📦 "+p.name),make("div",jlPackageCategory(p)+" · "+p.lines.length+" lignes · "+money(p.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $","muted"));if(p.description)info.append(make("div",p.description,"muted"));
+      const use=make("button","➕ Utiliser pour ce bon","ghost");use.type="button";use.style.cssText="width:auto;flex:0 0 auto";use.onclick=()=>{if(jlPackageAddToWO(wo,p.id))close();};item.append(info,use);list.append(item);
+    }
+  }
+  search.oninput=render;filter.onchange=render;modal.onclick=e=>{if(e.target===modal)close();};document.addEventListener("keydown",onKey);
+  panel.append(make("h2","Choisir un forfait"),search,filter,list,footer);modal.append(panel);document.body.append(modal);render();search.focus();
 }
 
 function jlPackageRender(){
@@ -10247,6 +10266,7 @@ function openWorkOrderDetail(wo){
       </p>
     </div>
 
+    <div id="jlPackageWO" class="no-print" hidden></div>
     <div class="card">
       <h3>Pièces</h3>
       <table id="woPartsTable">
@@ -10292,7 +10312,7 @@ function openWorkOrderDetail(wo){
       <button class="ghost" onclick="woAddLaborLine(window.__currentWO)">➕ Ajouter main-d’œuvre</button>
     </div>
 
-    <div id="jlPackageWO" class="no-print" hidden></div>
+    
     <div class="card">
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
@@ -10728,6 +10748,7 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
+  <div id="jlPackageWO" class="no-print" hidden></div>
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -10838,16 +10859,13 @@ const statusLabel =
 
 
   <!-- RÉSUMÉ -->
-  <div class="card" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-    <div id="jlPackageWO" class="no-print" hidden></div>
-    <div style="text-align:right;margin-left:auto;">
+  <div class="card" style="text-align:right;">
     <div class="muted">Pièces : <span id="woPartsTotal">0 $</span></div>
     <div class="muted">Main-d'œuvre : <span id="woLaborTotal">0 $</span></div>
     <h3 style="margin-top:10px;">Total estimé : <span id="woEstimateTotal">0 $</span></h3>
     <div class="muted" style="margin-top:6px;">Profit pièces estimé : <span id="woEstimatedPartsProfit" style="font-weight:600;">0 $</span></div>
     <div class="muted" style="margin-top:4px;">Profit main-d'œuvre estimé : <span id="woEstimatedLaborProfit" style="font-weight:600;">0 $</span></div>
     <div style="margin-top:6px;"><b>Profit total estimé :</b> <span id="woEstimatedProfit" style="color:#4CAF50;font-weight:700;">0 $</span></div>
-    </div>
   </div>
 
 
