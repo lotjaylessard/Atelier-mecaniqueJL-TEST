@@ -2100,6 +2100,37 @@ button.jl-edit-icon svg{pointer-events:none;display:block;}
 .jl-catalog-inline-field{width:100%;min-width:0;box-sizing:border-box;padding:5px 6px;font-size:inherit;} .jl-catalog-inline-field:disabled{opacity:.55;}
 button.jl-edit-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 </style>
+<style id="jl-catalog-uniform">
+:is(#page-parts,#page-services,#page-packages) .jl-catalog-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px}
+:is(#page-parts,#page-services,#page-packages) .jl-catalog-tabs button{width:auto;min-width:86px;margin:0;flex:0 0 auto}
+#appPages :is(#page-parts,#page-services,#page-packages) .s05-catalog .module-search-toolbar{display:grid;grid-template-columns:180px minmax(0,1fr) 220px;gap:10px;align-items:center;margin:0 0 10px}
+#appPages :is(#page-parts,#page-services,#page-packages) .s05-catalog .module-search-toolbar>*{width:100%;min-width:0;margin:0;box-sizing:border-box}
+#appPages :is(#page-parts,#page-services,#page-packages) .s05-catalog .module-search-toolbar :is(input,select,button){height:36px;padding:6px 10px;font-size:13px}
+:is(#page-parts,#page-services,#page-packages) .module-sort-button{font-size:13px;padding:5px 6px}
+:is(#partsInventoryList,#servicesList,#jlPackageList) .jl-catalog-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;white-space:nowrap}
+:is(#partsInventoryList,#servicesList,#jlPackageList) .jl-catalog-actions button{margin:0;font-size:12px;white-space:nowrap}
+:is(#partsInventoryList,#servicesList,#jlPackageList) .jl-catalog-actions :is(.jl-edit-icon,.jl-catalog-icon,.danger){width:36px;min-width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+#jlPackageList{overflow-x:auto}
+#jlPackageList .jl-package-grid{display:grid;grid-template-columns:minmax(155px,1.65fr) minmax(150px,1.4fr) minmax(115px,1fr) 70px 95px 95px 95px minmax(120px,auto);align-items:center;gap:8px;min-width:930px;padding:10px 8px;box-sizing:border-box}
+#jlPackageList .jl-package-grid.has-wo{grid-template-columns:minmax(155px,1.65fr) minmax(150px,1.4fr) minmax(115px,1fr) 70px 95px 95px 95px minmax(245px,auto);min-width:1055px}
+#jlPackageList .jl-package-head{background:var(--jl-list-head,#333);border-radius:6px;font-weight:700;color:var(--accent)}
+#jlPackageList .jl-package-row{border-bottom:1px solid var(--border);font-size:14px}
+#jlPackageList .jl-package-row>span{min-width:0;overflow-wrap:anywhere}
+#jlPackageList .jl-package-row>strong{color:var(--accent);overflow-wrap:anywhere}
+#jlPackageList .jl-package-number{text-align:right;white-space:nowrap}
+#jlPackageHost .jl-package-form[hidden]{display:none!important}
+#jlPackageHost .jl-package-form-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#jlPackageHost .jl-package-form-head h3{margin:0}
+#jlPackageHost .jl-package-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 14px}
+#jlPackageHost .jl-package-fields label{display:flex;flex-direction:column;gap:5px;min-width:0}
+#jlPackageHost .jl-package-fields label:last-child{grid-column:1/-1}
+#jlPackageHost .jl-package-fields :is(input,select,textarea){width:100%;box-sizing:border-box;margin:0}
+#jlPackageHost .jl-package-pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#jlPackageHost .jl-package-pick select{width:auto;flex:1 1 200px;min-width:0;margin:0}
+#jlPackageHost .jl-package-pick button{width:auto;margin:0}
+@media(max-width:760px){#appPages :is(#page-parts,#page-services,#page-packages) .s05-catalog .module-search-toolbar{grid-template-columns:1fr 1fr}#appPages :is(#page-parts,#page-services,#page-packages) .s05-catalog .module-search-toolbar input[type=search]{grid-row:2;grid-column:1/-1}}
+@media(max-width:490px){#jlPackageHost .jl-package-fields{grid-template-columns:1fr}}
+</style>
 <style id="jl-compact-help-style">
 .jl-compact-help{margin:4px 0 6px;font-size:12px}
 .jl-help-control{
@@ -2892,7 +2923,7 @@ window.jlShowSuccess=function(message){
     <!-- SERVICES -->
     <div class="page" id="page-services">
       <h2>Catalogue</h2>
-<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px" aria-label="Sections du catalogue"><button type="button" class="ghost" onclick="showPage('page-parts')">Pièces</button><button type="button" aria-current="page" onclick="showPage('page-services')">Services</button><button type="button" class="ghost" onclick="showPage('page-packages')">Forfaits</button></div>
+<div class="card jl-catalog-tabs" aria-label="Sections du catalogue"><button type="button" class="ghost" onclick="showPage('page-parts')">Pièces</button><button type="button" aria-current="page" onclick="showPage('page-services')">Services</button><button type="button" class="ghost" onclick="showPage('page-packages')">Forfaits</button></div>
 
       <div class="card s08-service-entry" id="s08ServiceEntry" hidden>
         <div class="s08-service-form-head"><h3 id="s08ServiceFormTitle">Ajouter un service</h3><button type="button" class="ghost" id="s08ServiceCancel">Annuler</button></div>
@@ -2943,7 +2974,7 @@ window.jlShowSuccess=function(message){
   <input
     type="search"
     id="serviceSearchInput"
-    placeholder="🔎 Rechercher : service, catégorie, description..."
+    placeholder="🔎 Rechercher : nom, description, catégorie..."
   />
 
   <select id="serviceCategoryFilter">
@@ -2971,7 +3002,7 @@ window.jlShowSuccess=function(message){
     <!-- PIÈCES -->
     <div class="page" id="page-parts">
       <h2>Catalogue</h2>
-<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px" aria-label="Sections du catalogue"><button type="button" aria-current="page" onclick="showPage('page-parts')">Pièces</button><button type="button" class="ghost" onclick="showPage('page-services')">Services</button><button type="button" class="ghost" onclick="showPage('page-packages')">Forfaits</button></div>
+<div class="card jl-catalog-tabs" aria-label="Sections du catalogue"><button type="button" aria-current="page" onclick="showPage('page-parts')">Pièces</button><button type="button" class="ghost" onclick="showPage('page-services')">Services</button><button type="button" class="ghost" onclick="showPage('page-packages')">Forfaits</button></div>
 
       <div class="card s08-part-entry" id="s08PartEntry" hidden>
         <div class="s08-part-form-head">
@@ -3010,7 +3041,7 @@ window.jlShowSuccess=function(message){
       <button type="button" id="s08NewPart">➕ Nouvelle pièce</button>
       <input id="partInvSearch" type="search" placeholder="🔎 Rechercher : nom, numéro, catégorie..." aria-label="Rechercher une pièce" />
       <select id="partInvFilter">
-        <option value="">Toutes catégories</option>
+        <option value="">Toutes les catégories</option>
         <option value="Moteur">Moteur</option>
         <option value="Transmission">Transmission</option>
         <option value="Suspension">Suspension</option>
@@ -3032,7 +3063,7 @@ window.jlShowSuccess=function(message){
       </div>
     </div>
 
-    <div class="page" id="page-packages"><h2>Catalogue</h2><div class="card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px"><button type="button" class="ghost" onclick="showPage('page-parts')">Pièces</button><button type="button" class="ghost" onclick="showPage('page-services')">Services</button><button type="button" aria-current="page" onclick="showPage('page-packages')">Forfaits</button></div><div id="jlPackageHost"></div></div>
+    <div class="page" id="page-packages"><h2>Catalogue</h2><div class="card jl-catalog-tabs" aria-label="Sections du catalogue"><button type="button" class="ghost" onclick="showPage('page-parts')">Pièces</button><button type="button" class="ghost" onclick="showPage('page-services')">Services</button><button type="button" aria-current="page" onclick="showPage('page-packages')">Forfaits</button></div><div id="jlPackageHost"></div></div>
     <!-- FOURNISSEURS : même répertoire et mêmes données que l'ancien menu Paramètres. -->
     <div class="page" id="page-suppliers">
       <h2>Fournisseurs</h2>
@@ -9327,9 +9358,9 @@ function jlPackageRender(){
   const allowed=()=>jlFutureContext()&&garage===ACTIVE_GARAGE_ID&&user===SUPABASE_USER?.id;
   const e=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;if(cls)n.className=cls;return n;};
   const btn=(t,fn,primary=false)=>{const n=e("button",t,primary?"":"ghost");n.type="button";n.onclick=fn;return n;};
-  const list=e("div","","card"),form=e("div","","card");form.hidden=true;form.style.cssText="margin-bottom:12px";
-  const toolbar=e("div");toolbar.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
-  const search=e("input");search.type="search";search.placeholder="Rechercher un forfait…";search.style.cssText="flex:1;min-width:160px";
+  const list=e("div","","card s05-catalog"),form=e("div","","card jl-package-form");form.hidden=true;
+  const toolbar=e("div","","module-search-toolbar");
+  const search=e("input");search.type="search";search.placeholder="🔎 Rechercher : nom, description, catégorie...";search.setAttribute("aria-label","Rechercher un forfait");
   let id=null,draft=[];
   const name=e("input");name.placeholder="Nom du forfait";name.maxLength=120;
   const description=e("input");description.placeholder="Description (facultatif)";description.maxLength=300;
@@ -9340,7 +9371,7 @@ function jlPackageRender(){
   const table=e("table");table.style.width="100%";
   const totals=e("div");totals.style.cssText="text-align:right;margin:8px 0";
   const status=e("div","","muted");status.setAttribute("role","status");
-  const pick=e("div");pick.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  const pick=e("div","","jl-package-pick");
   const refreshPicker=()=>{
     selector.replaceChildren(new Option("— Pièce ou service enregistré —",""));
     for(const [kind,key] of [["part",STORAGE.parts],["labor",STORAGE.services]])for(const [i,item] of loadArrayFromStorage(key).entries())selector.add(new Option((kind==="part"?"Pièce · ":"Service · ")+item.name,kind+":"+i));
@@ -9362,23 +9393,51 @@ function jlPackageRender(){
     });table.append(body);sum();
   }
   function sum(){const total=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.price)?l.qty*l.price:0),0),cost=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.cost)?l.qty*l.cost:0),0);totals.textContent="Coûtant : "+money(cost)+" $ · Vente : "+money(total)+" $ · Profit : "+money(total-cost)+" $";}
-  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier le forfait":"Nouveau forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";category.value=row?jlPackageCategory(row):"Entretien";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();name.focus();}
+  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier un forfait":"Ajouter un forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";category.value=row?jlPackageCategory(row):"Entretien";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();form.scrollIntoView({block:"start",behavior:"smooth"});name.focus();}
   pick.append(selector,btn("+ Ajouter",()=>{
     if(!selector.value)return;const [kind,i]=selector.value.split(":");const item=loadArrayFromStorage(kind==="part"?STORAGE.parts:STORAGE.services)[Number(i)];if(!item)return;
     const hourly=kind==="labor"&&!(Number(item.priceFixed)>0)&&Number(item.hours)>0;
     draft.push({type:kind,description:String(item.name||""),number:String(item.number||""),supplier:String(item.supplier||""),qty:hourly?Number(item.hours):1,cost:kind==="part"?Number(item.cost||0):0,price:kind==="part"?Number(item.price||0):hourly?Number(item.rate||0):Number(item.priceFixed||0)});selector.value="";redraw();
   }),btn("+ Ligne personnalisée",()=>{draft.push({type:"part",description:"",number:"",supplier:"",qty:1,cost:0,price:0});redraw();}));
   const scroll=e("div");scroll.style.overflowX="auto";scroll.append(table);
-  form.append(heading,name,categoryLabel,description,pick,scroll,totals,btn("Enregistrer",()=>{
+  const formHead=e("div","","jl-package-form-head");formHead.append(heading,btn("Annuler",()=>{if(confirm("Fermer le formulaire sans enregistrer les modifications ?"))form.hidden=true;}));
+  const fields=e("div","","jl-package-fields"),nameLabel=e("label","Nom du forfait"),descLabel=e("label","Description (optionnel)");nameLabel.append(name);descLabel.append(description);fields.append(nameLabel,categoryLabel,descLabel);
+  form.append(formHead,fields,pick,scroll,totals,btn("Enregistrer",()=>{
     if(!allowed())return;
     if(!name.value.trim()||!draft.length||!draft.every(jlPackageValidLine)){status.textContent="Indique un nom et des lignes valides.";return;}
     const row={id:id||crypto.randomUUID(),name:name.value.trim(),category:category.value,description:description.value.trim(),lines:draft.map(l=>({...l,description:l.description.trim()}))};
     try{jlPackageSave([...jlPackageRows().filter(x=>x.id!==row.id),row]);jlPackageRender();}catch(err){status.textContent=err.message;}
-  },true),btn("Annuler",()=>{form.hidden=true;}),status);
-  toolbar.append(btn("+ Nouveau forfait",()=>open(),true),search);list.append(toolbar);
-  const categoryFilter=e("select");categoryFilter.add(new Option("Toutes les catégories",""));for(const cat of jlPackageCategories())categoryFilter.add(new Option(cat,cat));categoryFilter.style.cssText="width:auto;min-width:160px";toolbar.append(categoryFilter);categoryFilter.onchange=()=>renderList();
-  const results=e("div");list.append(results);
-  function renderList(){results.replaceChildren();const q=search.value.trim().toLocaleLowerCase("fr");const rows=jlPackageRows().filter(x=>(!categoryFilter.value||jlPackageCategory(x)===categoryFilter.value)&&(x.name+" "+(x.description||"")+" "+jlPackageCategory(x)).toLocaleLowerCase("fr").includes(q));if(!rows.length)results.append(e("p","Aucun forfait.","muted"));for(const row of rows){const line=e("div");line.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)";const label=e("div");label.style.flex="1";label.append(e("strong",row.name),e("div",jlPackageCategory(row)+" · "+row.lines.length+" lignes · "+money(row.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $","muted"));line.append(label,btn("✎",()=>open(row)),btn("Dupliquer",()=>open(row,true)),btn("Supprimer",()=>{if(!allowed()||!confirm("Supprimer ce forfait ?"))return;try{jlPackageSave(jlPackageRows().filter(x=>x.id!==row.id));jlPackageRender();}catch(err){alert(err.message);}}));results.append(line);}}
+  },true),status);
+  toolbar.append(btn("➕ Nouveau forfait",()=>open(),true),search);list.append(toolbar);
+  const categoryFilter=e("select");categoryFilter.add(new Option("Toutes les catégories",""));for(const cat of jlPackageCategories())categoryFilter.add(new Option(cat,cat));toolbar.append(categoryFilter);categoryFilter.onchange=()=>renderList();
+  const counter=e("div","","module-result-count");counter.setAttribute("role","status");counter.setAttribute("aria-live","polite");
+  const results=e("div");results.id="jlPackageList";list.append(counter,results);
+  let sortKey="name",sortDirection="asc";
+  const costOf=p=>p.lines.reduce((n,l)=>n+Math.round(l.qty*Math.round(l.cost*100)),0)/100;
+  const priceOf=p=>p.lines.reduce((n,l)=>n+Math.round(l.qty*Math.round(l.price*100)),0)/100;
+  const fieldsForList=[["name","Nom"],["description","Description"],["category","Catégorie"],["count","Lignes"],["cost","Coûtant"],["price","Vente"],["profit","Profit"]];
+  function value(p,k){if(k==="category")return jlPackageCategory(p);if(k==="count")return p.lines.length;if(k==="cost")return costOf(p);if(k==="price")return priceOf(p);if(k==="profit")return priceOf(p)-costOf(p);return String(p[k]||"");}
+  function iconButton(label,path,fn,cls="jl-catalog-icon"){const b=btn("",fn);b.classList.add(cls);b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return b;}
+  function renderList(){
+    results.replaceChildren();
+    const rows=moduleSortRows(jlPackageRows().filter(x=>(!categoryFilter.value||jlPackageCategory(x)===categoryFilter.value)&&moduleMatchesSearch([x.name,x.description,jlPackageCategory(x)],search.value)),sortKey,sortDirection,value);
+    counter.textContent=rows.length+" forfait"+(rows.length!==1?"s":"")+" affiché"+(rows.length!==1?"s":"");
+    if(!rows.length){results.append(e("div","Aucun forfait trouvé.","muted"));return;}
+    const activeWO=jlCatalogEditableWO(),gridClass="jl-package-grid"+(activeWO?" has-wo":"");
+    const header=e("div","",gridClass+" jl-package-head");
+    for(const [k,label] of fieldsForList){const b=btn(label+" "+(sortKey===k?(sortDirection==="asc"?"▲":"▼"):"↕"),()=>{if(sortKey===k)sortDirection=sortDirection==="asc"?"desc":"asc";else{sortKey=k;sortDirection="asc";}renderList();});b.className="module-sort-button";b.style.justifySelf=["count","cost","price","profit"].includes(k)?"end":"start";b.setAttribute("aria-label","Trier par "+label);header.append(b);}const actionsTitle=e("span","Actions");actionsTitle.style.textAlign="right";header.append(actionsTitle);results.append(header);
+    for(const row of rows){
+      const line=e("div","",gridClass+" jl-package-row");
+      line.append(e("strong",row.name),e("span",row.description||"—"),e("span",jlPackageCategory(row)),e("span",String(row.lines.length),"jl-package-number"),e("span",money(costOf(row))+" $","jl-package-number"),e("span",money(priceOf(row))+" $","jl-package-number"),e("span",money(priceOf(row)-costOf(row))+" $","jl-package-number"));
+      const actions=e("div","","jl-catalog-actions");
+      const edit=iconButton("Modifier",'<path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/>',()=>open(row),"jl-edit-icon");
+      const duplicate=iconButton("Dupliquer",'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',()=>open(row,true));
+      const del=btn("🗑",()=>{if(!allowed()||!confirm("Supprimer ce forfait ?"))return;try{jlPackageSave(jlPackageRows().filter(x=>x.id!==row.id));jlPackageRender();}catch(err){alert(err.message);}});del.classList.add("danger");del.title="Supprimer le forfait";del.setAttribute("aria-label","Supprimer le forfait");
+      actions.append(edit,duplicate,del);
+      if(activeWO)actions.append(btn("+ Bon de travail",()=>{if(jlPackageAddToWO(activeWO,row.id))jlShowSuccess("Forfait ajouté au BT.");},true));
+      line.append(actions);results.append(line);
+    }
+  }
   search.oninput=renderList;host.append(form,list);renderList();
 }
 
@@ -13934,7 +13993,7 @@ function renderServicesList(){
       <span style="text-align:right;white-space:nowrap">${fixed?"—":Number(s.hours||0)}</span>
       <span style="text-align:right;white-space:nowrap">${fixed?"—":money(s.rate)+" $"}</span>
       <span style="text-align:right;white-space:nowrap">${money(amount(s))} $</span>
-      <div class="s07-service-actions" style="display:flex;justify-content:flex-end;gap:4px;align-items:center;flex-wrap:nowrap;min-width:0;white-space:nowrap;">
+      <div class="s07-service-actions jl-catalog-actions">
         <button class="ghost jl-edit-icon" title="Modifier" aria-label="Modifier" onclick="jlCatalogInline(this,'service','${id}')"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/></svg></button>
         <button type="button" class="ghost danger" title="Supprimer le service" aria-label="Supprimer le service" onclick="deleteService('${id}')">🗑</button>
         ${jlCatalogEditableWO()?`<button onclick="addServiceToCurrentWO('${id}')">+ Bon de travail</button>`:""}
@@ -14013,7 +14072,7 @@ function renderPartsList(){
         <span style="text-align:right;white-space:nowrap">${money(p.cost)} $</span>
         <span style="text-align:right;white-space:nowrap">${money(p.price)} $</span>
         <span style="text-align:right;white-space:nowrap">${calcMargin(p.cost,p.price)}%</span>
-        <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;white-space:nowrap;">
+        <div class="jl-catalog-actions">
           <button class="ghost jl-edit-icon" title="Modifier" aria-label="Modifier" onclick="jlCatalogInline(this,'part','${id}')"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/></svg></button>
           <button type="button" class="ghost danger" title="Supprimer la pièce" aria-label="Supprimer la pièce" onclick="deletePart('${id}')">🗑</button>
           ${jlCatalogEditableWO()?`<button onclick="addPartToCurrentWO('${id}')">+ Bon de travail</button>`:""}
