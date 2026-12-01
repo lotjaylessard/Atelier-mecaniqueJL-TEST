@@ -3473,7 +3473,8 @@ window.jlShowSuccess=function(message){
       <p class="muted" style="font-size:12px;margin:8px 0 0">Ajout automatique aux pièces des nouvelles soumissions et des nouveaux BT directs. Une soumission convertie conserve ses lignes et son prix, sans ajout en double.</p>
     </details>
 
-    <details class="jl-settings-backup jl-settings-options" id="jlDashboardOptions">
+    <details class="jl-settings-backup jl-settings-options" id="jlInspectionSettings"><summary>📋 Inspections</summary><div id="jlInspectionSettingsBody"></div></details>
+<details class="jl-settings-backup jl-settings-options" id="jlDashboardOptions">
       <summary>📊 Dashboard</summary>
       <div class="jl-settings-toggle-grid">
         <label><input type="checkbox" data-jl-dashboard="notes" checked /> Dernières notes</label>
@@ -4712,6 +4713,7 @@ function showPage(id){
 
     case "page-settings":
   loadSettings();
+  window.jlInspectionSettings?.();
   if(typeof jlScheduleInitSettings==="function")jlScheduleInitSettings();
   break;
 
@@ -10406,6 +10408,7 @@ function openWorkOrderDetail(wo){
   <h3>Notes techniques</h3>
   <div id="jlWoNotesHistory"></div>
 </div>
+<div id="jlInspectionWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -10487,7 +10490,8 @@ function openWorkOrderDetail(wo){
   // rendu des lignes
   woRenderLines(wo);
   jlWoRenderNotes(wo);
-  jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
+  window.jlInspectionMount?.($("jlInspectionWO"),wo);
+    jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
   jlPackageMountWO($("jlPackageWO"),wo);
 
   // 🔥 RENDU PHOTOS & FICHIERS
@@ -10973,6 +10977,7 @@ const statusLabel =
   </div>
   <div id="jlWoNotesHistory"></div>
 </div>
+<div id="jlInspectionWO" class="no-print"></div>
 <div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
@@ -11103,6 +11108,7 @@ setTimeout(() => {
       saveWorkOrders();
     });
     woRenderLines(wo);
+    window.jlInspectionMount?.($("jlInspectionWO"),wo);
     jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
   jlPackageMountWO($("jlPackageWO"),wo);
 initWorkOrderAttachments(wo);
@@ -22455,5 +22461,6 @@ for(const page of ["page-suppliers","page-settings","page-quotes","page-workorde
 }
 </script>
 <script>window.jlGetAppearanceContext=()=>({user:SUPABASE_USER?.id||"",garage:ACTIVE_GARAGE_ID||""});</script>
+<link rel="stylesheet" href="audit/inspection.css?v=1"><script src="audit/inspection-core.js?v=1"></script><script src="audit/inspection-ui.js?v=1"></script>
 </body>
 </html>

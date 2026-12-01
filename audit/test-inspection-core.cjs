@@ -1,0 +1,4 @@
+const assert=require("node:assert/strict"),C=require("./inspection-core.js");
+const counts={quick:18,oil:33,brakes:23,tires:19,suspension:29,full:60,prebuy:107,deep:252};
+for(const t of C.templates({})){assert.equal(C.count(t),counts[t.id]);const r=C.create(t,{id:"w",vehicleId:"v"},null,"i","now");assert.equal(C.stats(r)["Non inspecté"],counts[t.id]);for(const g of r.groups)assert.equal(new Set(g.items.map(i=>i.id)).size,g.items.length);}
+const t=C.templates({}).find(t=>t.id==="full");const r=C.create(t,{id:"w"},null,"i","now");r.groups[0].items[0].values.inner="7";assert.equal(C.create(t,{id:"w"},null,"j","now").groups[0].items[0].values.inner,undefined);assert.equal(C.count({id:"custom",profile:"full",groups:["tires"]}),4);
