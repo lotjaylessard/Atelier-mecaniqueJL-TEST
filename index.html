@@ -9241,6 +9241,11 @@ function jlFutureBadge(v){
   return '<span title="Travaux à prévoir" style="font-size:11px;font-weight:700;color:'+color+';white-space:nowrap">● '+rows.length+' suivi'+(rows.length>1?'s':'')+'</span>';
 }
 function jlFutureContext(){return !!(CLOUD_DATA_READY&&!CLOUD_SYNC_FAILED&&SUPABASE_USER?.id&&ACTIVE_GARAGE_ID);}
+function jlFutureGroups(rows,woId){
+  if(!woId)return [{label:"",rows}];
+  return [{label:"Constatés durant ce BT",rows:rows.filter(x=>x.sourceWoId!=null&&String(x.sourceWoId)===String(woId))},
+    {label:"Recommandations antérieures",rows:rows.filter(x=>x.sourceWoId==null||String(x.sourceWoId)!==String(woId))}];
+}
 function jlFutureMount(host,clientId,vehicleId,woId=""){
   if(!host)return;
   const v=jlLiveVehicle(clientId,vehicleId);if(!v){host.replaceChildren();return;}
@@ -9258,7 +9263,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   };
   const rows=jlFutureOpen(v),closed=jlFutureRows(v).filter(x=>x&&x.status!=="open");
   host.replaceChildren();
-  const details=el("details");details.open=rows.length>0||closed.length>0;details.className="card";
+  const details=el("details");details.open=!!woId||rows.length>0||closed.length>0;details.className="card";
   const summary=el("summary","Travaux à prévoir ("+rows.length+")");summary.style.cursor="pointer";details.append(summary);
   const body=el("div");body.style.cssText="display:grid;gap:8px;margin-top:10px";details.append(body);host.append(details);
   const form=el("form");form.style.cssText="display:none;gap:6px";
@@ -9290,10 +9295,16 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     const row=editing?{...editing,...values,updatedAt:new Date().toISOString()}:{...values,id:crypto.randomUUID(),status:"open",createdAt:new Date().toISOString(),sourceWoId:woId||null};
     persist(editing?existing.map(x=>x.id===editing.id?row:x):[...existing,row]);
   };
-  if(allowed())body.append(button("+ Ajouter un travail",()=>edit(null)));
+  if(allowed()){
+    const bar=el("div");bar.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+    if(woId)bar.append(el("small","Enregistré directement dans la fiche véhicule.","muted"));
+    const add=button("+ Ajouter",()=>edit(null));add.style.cssText="width:auto;flex:0 0 auto;margin-left:auto";bar.append(add);body.append(bar);
+  }
   body.append(form);
-  if(!rows.length)body.append(el("div","Aucun travail à prévoir.","muted"));
-  for(const row of rows){
+  for(const group of jlFutureGroups(rows,woId)){
+    if(group.label){const heading=el("strong",group.label+" ("+group.rows.length+")");heading.style.cssText="font-size:13px;margin-top:4px";body.append(heading);}
+    if(!group.rows.length)body.append(el("small",group.label?"Aucune recommandation.":"Aucun travail à prévoir.","muted"));
+    for(const row of group.rows){
     const item=el("div");item.style.cssText="border:1px solid var(--border);border-radius:6px;padding:8px;display:grid;gap:5px;overflow-wrap:anywhere";
     const title=el("strong",row.description);title.style.color=row.priority==="urgent"?"#ef7777":row.priority==="planned"?"#d6a529":"#57a880";item.append(title);
     const meta=[{watch:"À surveiller",planned:"À prévoir",urgent:"Urgent"}[row.priority],jlFutureDateLabel(row.date),row.km?row.km.toLocaleString("fr-CA")+" km":""].filter(Boolean).join(" · ");item.append(el("small",meta,"muted"));
@@ -9301,9 +9312,11 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     if(allowed()){
       const actions=el("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
       const close=status=>{if(!allowed()||!confirm(status==="done"?"Marquer ce travail comme réalisé ?":"Annuler cette recommandation ?"))return;persist(jlFutureRows(current()).map(x=>x.id===row.id&&x.status==="open"?{...x,status,closedAt:new Date().toISOString(),completedWoId:status==="done"?(woId||null):null}:x));};
-      actions.append(button("Modifier",()=>edit(row)),button("✓ Réalisé",()=>close("done")),button("Annuler",()=>close("cancelled")));item.append(actions);
+      const editButton=button("✎",()=>edit(row));editButton.title="Modifier";editButton.setAttribute("aria-label","Modifier "+row.description);
+      actions.append(editButton,button("✓ Réalisé",()=>close("done")),button("Annuler",()=>close("cancelled")));item.append(actions);
     }
     body.append(item);
+    }
   }
   const history=el("details");history.style.cssText="border-top:1px solid var(--border);padding-top:9px";
   const historyTitle=el("summary","Historique des suivis ("+closed.length+")");historyTitle.style.cursor="pointer";history.append(historyTitle);
@@ -9312,7 +9325,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     const item=el("div");item.style.cssText="border-bottom:1px solid var(--border);padding:8px 0;display:grid;gap:4px;overflow-wrap:anywhere";
     item.append(el("strong",row.description));
     const status=el("span",row.status==="done"?"✓ Réalisé":"Annulé");status.style.color=row.status==="done"?"#57a880":"var(--muted)";
-    const meta=el("small");meta.append(status,document.createTextNode(" · "+String(row.closedAt||"").slice(0,10)));item.append(meta);
+    const meta=el("small");const localDate=new Date(row.closedAt||"");meta.append(status,document.createTextNode(" · "+(Number.isFinite(localDate.getTime())?localDate.toLocaleDateString("fr-CA"):"Date inconnue")));item.append(meta);
     if(row.notes)item.append(el("div",row.notes,"muted"));
     const linked=WORKORDERS.find(w=>row.completedWoId!=null&&String(w.id)===String(row.completedWoId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId));
     if(linked)item.append(el("small","BT : "+linked.number,"muted"));
@@ -10608,7 +10621,6 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
-  <div id="jlFutureWO"></div>
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -10744,7 +10756,7 @@ const statusLabel =
   </div>
   <div id="jlWoNotesHistory"></div>
 </div>
-
+<div id="jlFutureWO" class="no-print"></div>
 
 <!-- PHOTOS & FICHIERS -->
 <div class="card">
