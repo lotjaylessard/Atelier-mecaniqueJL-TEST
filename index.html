@@ -1510,7 +1510,7 @@ button.link:hover{
 #jlQuoteFollowupMark{margin-left:auto}
 #jlQuoteFollowupResult{font-size:12px}
 #s08QuoteViewer.s08-client-mode #jlQuoteFollowupPanel{display:none!important}
-@media print{#jlQuoteFollowupPanel{display:none!important}}
+@media print{#jlQuoteFollowupPanel,#s08SchedulePanel{display:none!important}}
 .jl-quote-followup-due{color:var(--accent);font-weight:700}
 #s08QuoteViewer .s08-viewer-table th.s08-internal-col,#s08QuoteViewer .s08-viewer-table td.s08-internal-col{text-align:right}
 
@@ -21275,6 +21275,7 @@ if (window.garageSupabase) {
     copy.querySelector("#s08ConvertedBT")?.remove();
     copy.querySelector("#s08StatusPanel")?.remove();
     copy.querySelector("#jlQuoteFollowupPanel")?.remove();
+    copy.querySelector("#s08SchedulePanel")?.remove();
     copy.querySelector("#s08ViewStatusBadge")?.remove();
     copy.querySelector("#s08LinkPanel")?.remove();
     copy.querySelector("#s08PreflightResult")?.remove();
