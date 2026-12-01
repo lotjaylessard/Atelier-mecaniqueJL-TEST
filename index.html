@@ -2235,8 +2235,7 @@ window.jlShowSuccess=function(message){
   <button class="navBtn" data-page="page-invoice-list">🧾 Factures</button>
   <button class="navBtn" data-page="page-clients">👤 Clients</button>
   <button class="navBtn" data-page="page-vehicles">🚗 Véhicules</button>
-  <button class="navBtn" data-page="page-services">🛠️ Services</button>
-  <button class="navBtn" data-page="page-parts">🔩 Pièces</button>
+  <button class="navBtn" data-page="page-parts" data-jl-catalog-nav>📦 Catalogue</button>
   <button class="navBtn" data-page="page-suppliers">🏪 Fournisseurs</button>
   <button class="navBtn" data-page="page-history">📜 Historique</button>
   <button class="navBtn" data-page="page-notes">📝 Notes</button>
@@ -2892,7 +2891,8 @@ window.jlShowSuccess=function(message){
 
     <!-- SERVICES -->
     <div class="page" id="page-services">
-      <h2>Services / Réparations</h2>
+      <h2>Catalogue</h2>
+<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px" aria-label="Sections du catalogue"><button type="button" class="ghost" onclick="showPage('page-parts')">Pièces</button><button type="button" aria-current="page" onclick="showPage('page-services')">Services</button></div>
 
       <div class="card s08-service-entry" id="s08ServiceEntry" hidden>
         <div class="s08-service-form-head"><h3 id="s08ServiceFormTitle">Ajouter un service</h3><button type="button" class="ghost" id="s08ServiceCancel">Annuler</button></div>
@@ -2970,7 +2970,8 @@ window.jlShowSuccess=function(message){
 
     <!-- PIÈCES -->
     <div class="page" id="page-parts">
-      <h2>Inventaire des pièces</h2>
+      <h2>Catalogue</h2>
+<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:8px" aria-label="Sections du catalogue"><button type="button" aria-current="page" onclick="showPage('page-parts')">Pièces</button><button type="button" class="ghost" onclick="showPage('page-services')">Services</button></div>
 
       <div class="card s08-part-entry" id="s08PartEntry" hidden>
         <div class="s08-part-form-head">
@@ -4657,7 +4658,7 @@ function showPage(id){
 
   // navigation active
   document.querySelectorAll('.navBtn').forEach(b=>{
-    b.classList.toggle('active', b.dataset.page === id);
+    b.classList.toggle('active', b.dataset.page === id || (b.hasAttribute('data-jl-catalog-nav') && id === 'page-services'));
   });
 
   // routage spécifique
