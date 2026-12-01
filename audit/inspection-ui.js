@@ -29,7 +29,8 @@ function mount(host,wo){
  const page=document.getElementById("page-jl-inspection");if(!page)return;
  showPage("page-jl-inspection");page.replaceChildren();
  const head=el("div","","jl-inspection-row"),title=el("h2",r.title),progress=el("div","","jl-inspection-progress"),status=el("span","","muted");
- const back=()=>{page.replaceChildren();if(readable()){if(wo.__fromHistory){showPage("page-history");return;}openWorkOrderDetail(live());}else showPage("page-workorders");};
+ const idForReturn=String(wo.id);
+ const back=()=>{page.replaceChildren();if(!readable()){showPage("page-workorders");return;}if(wo.__fromHistory){showPage("page-history");return;}if(wo.__fromInvoice){showPage("page-invoice-list");return;}openWorkOrderFromDashboard(idForReturn);};
  head.append(btn("← Retour au BT",back),title,status);page.append(head,el("p",r.vehicleLabel+" · "+r.km+" km","muted"),progress);
  const tabs=el("div","","jl-inspection-tabs"),content=el("div","","card jl-inspection-content");page.append(tabs,content);
  const editable=()=>allowed()&&current()?.status==="draft";
