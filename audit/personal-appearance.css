@@ -17,3 +17,4 @@ html.jl-custom-wallpaper .card{background:var(--card)}
 #page-settings #jlWallpaperStrength{accent-color:var(--accent);padding:0;background:transparent!important;border:0}
 @media(max-width:650px){.jl-personal-grid{grid-template-columns:1fr}}
 @media print{html.jl-custom-wallpaper body{background-image:none!important}}
+html.jl-no-wallpaper body{background-image:none!important;background-color:var(--bg)!important}.jl-default-wallpaper-preview{background-color:var(--bg)}
