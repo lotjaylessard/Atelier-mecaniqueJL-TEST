@@ -9253,7 +9253,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
   const button=(text,fn)=>{const b=el("button",text,"ghost");b.type="button";b.onclick=fn;return b;};
   const current=()=>ACTIVE_GARAGE_ID===garage&&SUPABASE_USER?.id===user?jlLiveVehicle(clientId,vehicleId):null;
-  const allowed=()=>jlFutureContext()&&current()&&(!woId||WORKORDERS.some(w=>String(w.id)===String(woId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId)&&w.status==="en_cours"));
+  const allowed=()=>jlFutureContext()&&current()&&(!woId||WORKORDERS.some(w=>String(w.id)===String(woId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId)&&!w.__fromHistory&&!w.__fromInvoice&&woCanEditNotes(w)&&!isWorkOrderLocked(w)));
   const persist=(next)=>{
     if(!allowed()){alert("Garage ou dossier indisponible. Aucune modification.");return false;}
     const target=current(),previous=target.futureWork;
@@ -9261,9 +9261,9 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     try{saveClients();}catch(e){if(previous===undefined)delete target.futureWork;else target.futureWork=previous;alert("Sauvegarde locale impossible.");return false;}
     renderVehiclesPage();jlFutureMount(host,clientId,vehicleId,woId);return true;
   };
-  const rows=jlFutureOpen(v),closed=jlFutureRows(v).filter(x=>x&&x.status!=="open");
+  const rows=jlFutureOpen(v);
   host.replaceChildren();
-  const details=el("details");details.open=!!woId||rows.length>0||closed.length>0;details.className="card";
+  const details=el("details");details.open=!!woId||rows.length>0;details.className="card";
   const summary=el("summary","Travaux à prévoir ("+rows.length+")");summary.style.cursor="pointer";details.append(summary);
   const body=el("div");body.style.cssText="display:grid;gap:8px;margin-top:10px";details.append(body);host.append(details);
   const form=el("form");form.style.cssText="display:none;gap:6px";
@@ -9298,7 +9298,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   if(allowed()){
     const bar=el("div");bar.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
     if(woId)bar.append(el("small","Enregistré directement dans la fiche véhicule.","muted"));
-    const add=button("+ Ajouter",()=>edit(null));add.style.cssText="width:auto;flex:0 0 auto;margin-left:auto";bar.append(add);body.append(bar);
+    const add=button("+ Ajouter un travail à prévoir",()=>edit(null));add.style.cssText="width:auto;flex:0 0 auto;margin-left:auto";bar.append(add);body.append(bar);
   }
   body.append(form);
   for(const group of jlFutureGroups(rows,woId)){
@@ -9318,20 +9318,6 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
     body.append(item);
     }
   }
-  const history=el("details");history.style.cssText="border-top:1px solid var(--border);padding-top:9px";
-  const historyTitle=el("summary","Historique des suivis ("+closed.length+")");historyTitle.style.cursor="pointer";history.append(historyTitle);
-  if(!closed.length)history.append(el("div","Aucun suivi réalisé ou annulé.","muted"));
-  for(const row of closed.slice().sort((a,b)=>String(b.closedAt||"").localeCompare(String(a.closedAt||"")))){
-    const item=el("div");item.style.cssText="border-bottom:1px solid var(--border);padding:8px 0;display:grid;gap:4px;overflow-wrap:anywhere";
-    item.append(el("strong",row.description));
-    const status=el("span",row.status==="done"?"✓ Réalisé":"Annulé");status.style.color=row.status==="done"?"#57a880":"var(--muted)";
-    const meta=el("small");const localDate=new Date(row.closedAt||"");meta.append(status,document.createTextNode(" · "+(Number.isFinite(localDate.getTime())?localDate.toLocaleDateString("fr-CA"):"Date inconnue")));item.append(meta);
-    if(row.notes)item.append(el("div",row.notes,"muted"));
-    const linked=WORKORDERS.find(w=>row.completedWoId!=null&&String(w.id)===String(row.completedWoId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId));
-    if(linked)item.append(el("small","BT : "+linked.number,"muted"));
-    history.append(item);
-  }
-  body.append(history);
 }
 function jlFutureNewWO(){
   const host=$("jlFutureNewWO");if(!host)return;host.replaceChildren();
