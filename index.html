@@ -9261,7 +9261,7 @@ function jlPackageMountWO(host,wo){
   if(!jlFutureContext()||wo.__fromHistory||wo.__fromInvoice||!woCanEditFinancials(wo))return;
   const add=document.createElement("button");add.type="button";add.className="ghost";add.textContent="➕ Forfait enregistré";add.style.cssText="width:auto;margin:0";
   add.onclick=()=>jlPackageOpenPicker(wo,add);
-  host.hidden=false;host.style.cssText="display:flex;justify-content:flex-end;margin:8px 0 12px";host.append(add);
+  host.hidden=false;host.style.cssText="display:flex;align-items:center;flex:0 0 auto;margin:0";host.append(add);
 }
 function jlPackageOpenPicker(wo,trigger){
   const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return;
@@ -10266,9 +10266,8 @@ function openWorkOrderDetail(wo){
       </p>
     </div>
 
-    <div id="jlPackageWO" class="no-print" hidden></div>
     <div class="card">
-      <h3>Pièces</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0">Pièces</h3><div id="jlPackageWO" class="no-print" hidden></div></div>
       <table id="woPartsTable">
         <thead>
           <tr>
@@ -10748,12 +10747,12 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
-  <div id="jlPackageWO" class="no-print" hidden></div>
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
   <h3 style="margin:0;">🧩 Pièces</h3>
-  <div style="display:flex;gap:6px;">
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+    <div id="jlPackageWO" class="no-print" hidden></div>
     <button id="woAddPart" class="ghost">➕ Pièce enregistrée</button>
     <button id="woAddPartManual" class="ghost">➕ Ajouter pièce</button>
   </div>
