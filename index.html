@@ -4337,8 +4337,16 @@ function invoiceMayEditFinancials(inv){
   return !!inv && !invoiceHasPaymentActivity(inv) &&
     ["unpaid","pending","draft"].includes(String(inv.status || "").toLowerCase());
 }
+function jlZeroInvoiceEligible(inv){
+  return !!inv && inv.total!=null && String(inv.total).trim()!=="" &&
+    Number(inv.total)===0 && Number(inv.paidAmount??0)===0 &&
+    (inv.payments==null||Array.isArray(inv.payments)&&inv.payments.length===0) &&
+    (inv.interestPayments==null||Array.isArray(inv.interestPayments)&&inv.interestPayments.length===0) &&
+    (!jlInvoiceHasInterest(inv)||jlInvoiceBalanceSummary(inv)?.dueCents===0);
+}
 function invoicePaymentMismatch(inv){
   if (!inv || !invoiceHasPaymentActivity(inv)) return null;
+  if (inv.status==='paid' && jlZeroInvoiceEligible(inv)) return null;
   const total = Number(inv.total);
   const paid = Number(inv.paidAmount ?? 0);
   const payments = Array.isArray(inv.payments) ? inv.payments : [];
@@ -7067,6 +7075,8 @@ function saveInvoices(){
 
 
 function toggleInvoicePaymentMenu(number){
+  const inv=INVOICES.find(i=>String(i.number)===String(number));
+  if(jlZeroInvoiceEligible(inv)&&["unpaid","pending","draft"].includes(inv.status)){payInvoiceWithMethod(number,"unspecified");return;}
   const menu = document.getElementById("invoicePayMenu-" + number);
   if (!menu) return;
 
@@ -7158,6 +7168,15 @@ function payInvoiceWithMethod(number, method){
     return;
   }
 
+  if(jlZeroInvoiceEligible(inv) && ["unpaid","pending","draft"].includes(inv.status)){
+    inv.payments=[]; inv.paidAmount=0; inv.status="paid";
+    inv.paidDate=new Date().toLocaleDateString("fr-CA");
+    delete inv.paymentMethod;
+    saveInvoices(); renderInvoiceList();
+    if(typeof renderWorkOrders==="function")renderWorkOrders();
+    if(typeof renderDashboard==="function")renderDashboard();
+    openInvoiceEditModal(number); return;
+  }
   if(jlInvoiceInterestPayment(inv,method,false))return;
   const validMethods = ["cash", "transfer", "card", "unspecified", "other"];
   if (!validMethods.includes(method)) {
@@ -19423,6 +19442,7 @@ function invoicePaymentMethodLabel(method) {
 function invoiceStatusLabel(inv) {
   if (inv.status === "partial") return "Partielle";
   if (inv.status !== "paid") return "Impayée";
+  if(jlZeroInvoiceEligible(inv))return "Payée (sans frais)";
 
   const payments = Array.isArray(inv.payments)
     ? inv.payments
@@ -19450,6 +19470,7 @@ function markInvoicePartial(number, method){
   loadInvoices();
   const inv = INVOICES.find(i => String(i.number) === String(number));
   if (!inv || inv.status === "paid" || inv.archived) return;
+  if(jlZeroInvoiceEligible(inv)){alert("Facture sans frais : utilise le bouton Payée pour la clôturer.");return;}
   if(jlInvoiceInterestPayment(inv,method,true))return;
 
   const total = Number(inv.total);
