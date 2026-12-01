@@ -20575,7 +20575,7 @@ if (window.garageSupabase) {
   updateCostVisibility();
   get("s08CatalogPart")?.addEventListener("change",()=>prefill("part"));
   get("s08CatalogService")?.addEventListener("change",()=>prefill("service"));
-  get("jlQuotePackageAdd")?.addEventListener("click",()=>{if(saving||editor.hidden||!jlFutureContext())return;const select=get("jlQuotePackage"),pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;const next=pkg.lines.map(l=>({type:l.type,description:l.description,qty:l.qty,priceCents:moneyCents(l.price),amountCents:Math.round(l.qty*moneyCents(l.price)),...(l.type==="part"?{costCents:moneyCents(l.cost),number:l.number||"",supplier:String(l.supplier||"").slice(0,80)}:{})}));lines.push(...next);select.value="";error.textContent="";render();});
+  get("jlQuotePackageAdd")?.addEventListener("click",()=>{if(saving||editor.hidden||!jlFutureContext())return;const select=get("jlQuotePackage"),pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;const next=pkg.lines.map(l=>({type:l.type,description:l.description,qty:l.qty,priceCents:moneyCents(l.price),amountCents:Math.round(l.qty*moneyCents(l.price)),...(l.type==="part"?{costCents:moneyCents(l.cost),number:l.number||"",supplier:String(l.supplier||"").slice(0,80)}:{})}));if(pkg.inspectionTemplateId){const t=window.JLInspectionCore.templates(SETTINGS).find(t=>t.id===pkg.inspectionTemplateId);if(!t){error.textContent="Fiche de travail introuvable : modifie le forfait.";return;}const snapshot=window.JLInspectionCore.create(t,{id:"pending"},null,crypto.randomUUID(),new Date().toISOString());const task={...snapshot,sourcePackageId:pkg.id,sourcePackageName:pkg.name};for(const line of next)line.workTask=task;}lines.push(...next);select.value="";error.textContent="";render();});
 
   // S08 : clic sur une cellule pour modifier une ligne, Enter ou ✓ pour confirmer.
   // Toutes les modifications restent dans le brouillon jusqu'à l'enregistrement.
@@ -20603,6 +20603,7 @@ if (window.garageSupabase) {
       ];
       values.forEach((val,i)=>{
         const cell=document.createElement("td");cell.textContent=val;
+        if(i===1&&line.workTask?.id&&!lines.slice(0,index).some(l=>l.workTask?.id===line.workTask.id)){const hint=document.createElement("div");hint.className="muted";hint.textContent="Fiche de travail : "+line.workTask.title;cell.append(hint);}
         if(i===8&&(part||line.type==="labor"))cell.classList.add(profitCents<0?"s08-profit-negative":profitCents>0?"s08-profit-positive":"s08-profit-neutral");
         if([1,4,6].includes(i)||(part&&[2,3,5].includes(i))){
           cell.tabIndex=0;cell.setAttribute("role","button");
