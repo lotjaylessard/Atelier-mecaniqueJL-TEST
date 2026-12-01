@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.9.0",date:"2026-11-30",title:"Travaux à prévoir",items:["Carnet de recommandations par véhicule, priorités, date ou mois cible et kilométrage facultatifs.","Indicateurs et filtre dans les véhicules, accès depuis les clients et les bons de travail.","Sélection des travaux lors de la création du BT et historique des suivis réalisés ou annulés."]},
 {version:"1.8.4",date:"2026-11-30",title:"Synchronisation et sauvegardes",items:["Attente du retour de la connexion avant l’envoi des modifications locales, avec maintien des protections de version.","Clarification du contenu des sauvegardes JSON et de leur vérification sans restauration automatique."]},
 {version:"1.8.3",date:"2026-11-30",title:"Mises à jour plus fiables",items:["Détection des nouvelles versions et actualisation volontaire depuis le menu.","Protection des modifications non synchronisées et retrait de l’ancien cache applicatif."]},
 {version:"1.8.2",date:"2026-11-30",title:"Informations des véhicules",items:["Actualisation des renseignements des véhicules dans les bons de travail et soumissions actifs liés à une fiche.","Conservation des factures payées et du kilométrage historique."]},
