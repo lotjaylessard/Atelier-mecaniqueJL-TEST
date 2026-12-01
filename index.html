@@ -2867,6 +2867,7 @@ window.jlShowSuccess=function(message){
         <div class="module-search-toolbar">
           <button id="btnAddVehicle" type="button">➕ Ajouter véhicule</button>
           <input id="vehicleSearch" type="search" aria-label="Rechercher un véhicule" placeholder="🔎 Rechercher dans toutes les caractéristiques du véhicule..." />
+          <label style="display:flex;align-items:center;gap:5px"><input id="jlFutureFilter" type="checkbox" onchange="renderVehiclesPage()"> Avec suivis</label>
         </div>
         <div id="vehicleResultCount" class="module-result-count" role="status" aria-live="polite"></div>
         <div class="s07-vehicle-scroll" role="region" aria-label="Tableau des véhicules, défilement horizontal" tabindex="0" style="overflow-x:auto;max-width:100%;border-radius:6px;">
@@ -8517,7 +8518,8 @@ const wo = {
     vehicleLabel: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
     vehicleSnapshot: s07VehicleSnapshot(vehicle),
     vehicleKm: woValidKm(vehicleKm),
-    description,
+    futureWorkIds:jlFutureSelected(vehicle).map(x=>x.id),
+    description:[description,...jlFutureSelected(vehicle).map(x=>x.description)].filter(Boolean).join("\n"),
     notes: "",          // 📝 notes techniques
     attachments: [],
     status: "en_cours",
@@ -9210,6 +9212,92 @@ function woRemoveLabor(woId,index){
 
 // S04-F03 : lecture des coordonnees existantes, sans migration des anciens BT.
 // Resolve active documents by stable IDs, never by a mutable vehicle label.
+
+// 1.9 — Vehicle follow-ups, stored in the existing garage-scoped client snapshot.
+function jlFutureRows(v){return Array.isArray(v?.futureWork)?v.futureWork:[];}
+function jlFutureOpen(v){return jlFutureRows(v).filter(x=>x&&x.status==="open").sort((a,b)=>({urgent:0,planned:1,watch:2}[a.priority]??3)-({urgent:0,planned:1,watch:2}[b.priority]??3));}
+function jlFutureValid(input){
+  const description=String(input.description??"").trim(),notes=String(input.notes??"").trim(),date=String(input.date??"").trim(),km=String(input.km??"").trim();
+  if(!description||description.length>300||notes.length>1500||!["watch","planned","urgent"].includes(input.priority))return null;
+  if(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))return null;
+  if(km&&(!/^\d+$/.test(km)||!Number.isSafeInteger(Number(km))||Number(km)<1))return null;
+  return {description,notes,priority:input.priority,date,km:km?Number(km):null};
+}
+function jlFutureBadge(v){
+  const rows=jlFutureOpen(v);if(!rows.length)return "";
+  const color=rows[0].priority==="urgent"?"#ef7777":rows[0].priority==="planned"?"#d6a529":"#57a880";
+  return '<span title="Travaux à prévoir" style="font-size:11px;font-weight:700;color:'+color+';white-space:nowrap">● '+rows.length+' suivi'+(rows.length>1?'s':'')+'</span>';
+}
+function jlFutureContext(){return !!(CLOUD_DATA_READY&&!CLOUD_SYNC_FAILED&&SUPABASE_USER?.id&&ACTIVE_GARAGE_ID);}
+function jlFutureMount(host,clientId,vehicleId,woId=""){
+  if(!host)return;
+  const v=jlLiveVehicle(clientId,vehicleId);if(!v){host.replaceChildren();return;}
+  const garage=ACTIVE_GARAGE_ID,user=SUPABASE_USER?.id;
+  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
+  const button=(text,fn)=>{const b=el("button",text,"ghost");b.type="button";b.onclick=fn;return b;};
+  const current=()=>ACTIVE_GARAGE_ID===garage&&SUPABASE_USER?.id===user?jlLiveVehicle(clientId,vehicleId):null;
+  const allowed=()=>jlFutureContext()&&current()&&(!woId||WORKORDERS.some(w=>String(w.id)===String(woId)&&String(w.clientId)===String(clientId)&&String(w.vehicleId)===String(vehicleId)&&w.status==="en_cours"));
+  const persist=(next)=>{
+    if(!allowed()){alert("Garage ou dossier indisponible. Aucune modification.");return false;}
+    const target=current(),previous=target.futureWork;
+    target.futureWork=next;
+    try{saveClients();}catch(e){if(previous===undefined)delete target.futureWork;else target.futureWork=previous;alert("Sauvegarde locale impossible.");return false;}
+    renderVehiclesPage();jlFutureMount(host,clientId,vehicleId,woId);return true;
+  };
+  const rows=jlFutureOpen(v),closed=jlFutureRows(v).filter(x=>x&&x.status!=="open");
+  host.replaceChildren();
+  const details=el("details");details.open=rows.length>0;details.className="card";
+  const summary=el("summary","Travaux à prévoir ("+rows.length+")");summary.style.cursor="pointer";details.append(summary);
+  const body=el("div");body.style.cssText="display:grid;gap:8px;margin-top:10px";details.append(body);host.append(details);
+  const form=el("form");form.hidden=true;form.style.cssText="display:grid;gap:6px";form.hidden=true;
+  const fields={};let editing=null;
+  function field(name,label,type){const l=el("label",label);const f=el(type==="textarea"?"textarea":type==="select"?"select":"input");if(!["textarea","select"].includes(type))f.type=type;f.style.cssText="width:100%;box-sizing:border-box";l.append(f);form.append(l);fields[name]=f;return f;}
+  field("description","Travail recommandé","text").maxLength=300;
+  const priority=field("priority","Priorité","select");for(const [value,label] of [["watch","À surveiller"],["planned","À prévoir"],["urgent","Urgent"]])priority.add(new Option(label,value));
+  field("notes","Notes (facultatif)","textarea").maxLength=1500;
+  field("date","Date cible (facultatif)","date");const km=field("km","Kilométrage cible (facultatif)","number");km.min="1";km.step="1";
+  const save=el("button","Enregistrer");save.type="submit";form.append(save,button("Annuler",()=>{form.hidden=true;}));
+  function edit(row){if(!allowed())return;editing=row||null;for(const k of Object.keys(fields))fields[k].value=String(row?.[k]??(k==="priority"?"planned":""));form.hidden=false;details.open=true;fields.description.focus();}
+  form.onsubmit=e=>{e.preventDefault();const values=jlFutureValid(Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])));if(!values){alert("Vérifie la description, la date et le kilométrage.");return;}if(!allowed())return;
+    const existing=jlFutureRows(current());if(editing&&!existing.some(x=>x.id===editing.id&&x.status==="open"))return;
+    const row=editing?{...editing,...values,updatedAt:new Date().toISOString()}:{...values,id:crypto.randomUUID(),status:"open",createdAt:new Date().toISOString(),sourceWoId:woId||null};
+    persist(editing?existing.map(x=>x.id===editing.id?row:x):[...existing,row]);
+  };
+  if(allowed())body.append(button("+ Ajouter un travail",()=>edit(null)));
+  body.append(form);
+  if(!rows.length)body.append(el("div","Aucun travail à prévoir.","muted"));
+  for(const row of rows){
+    const item=el("div");item.style.cssText="border:1px solid var(--border);border-radius:6px;padding:8px;display:grid;gap:5px;overflow-wrap:anywhere";
+    const title=el("strong",row.description);title.style.color=row.priority==="urgent"?"#ef7777":row.priority==="planned"?"#d6a529":"#57a880";item.append(title);
+    const meta=[{watch:"À surveiller",planned:"À prévoir",urgent:"Urgent"}[row.priority],row.date,row.km?row.km.toLocaleString("fr-CA")+" km":""].filter(Boolean).join(" · ");item.append(el("small",meta,"muted"));
+    if(row.notes)item.append(el("div",row.notes));
+    if(allowed()){
+      const actions=el("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+      const close=status=>{if(!allowed()||!confirm(status==="done"?"Marquer ce travail comme réalisé ?":"Annuler cette recommandation ?"))return;persist(jlFutureRows(current()).map(x=>x.id===row.id&&x.status==="open"?{...x,status,closedAt:new Date().toISOString(),completedWoId:status==="done"?(woId||null):null}:x));};
+      actions.append(button("Modifier",()=>edit(row)),button("✓ Réalisé",()=>close("done")),button("Annuler",()=>close("cancelled")));item.append(actions);
+    }
+    body.append(item);
+  }
+  if(closed.length){const history=el("details");history.append(el("summary","Historique des suivis ("+closed.length+")"));for(const row of closed.slice().reverse())history.append(el("div",(row.status==="done"?"✓ Réalisé — ":"Annulé — ")+row.description+" · "+String(row.closedAt||"").slice(0,10),"muted"));body.append(history);}
+}
+function jlFutureNewWO(){
+  const host=$("jlFutureNewWO");if(!host)return;host.replaceChildren();
+  const v=jlLiveVehicle($("woClientSelect")?.value,$("woVehicleSelect")?.value),rows=jlFutureOpen(v);if(!rows.length)return;
+  const d=document.createElement("details");d.open=true;const title=document.createElement("summary");title.textContent=rows.length+" travaux à prévoir";d.append(title);
+  for(const row of rows){const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";const input=document.createElement("input");input.type="checkbox";input.value=row.id;input.dataset.futureWork="1";label.append(input,document.createTextNode(row.description));d.append(label);}
+  host.append(d);
+}
+function jlFutureSelected(v){
+  const ids=new Set([...document.querySelectorAll("#jlFutureNewWO input:checked")].map(x=>x.value));return jlFutureOpen(v).filter(x=>ids.has(x.id));
+}
+function jlFutureFinishConfirmed(wo){
+  const v=jlLiveVehicle(wo.clientId,wo.vehicleId),ids=new Set(Array.isArray(wo.futureWorkIds)?wo.futureWorkIds:[]);
+  const rows=jlFutureOpen(v).filter(x=>ids.has(x.id));if(!rows.length||!jlFutureContext())return;
+  if(!confirm("BT terminé. Marquer les "+rows.length+" travaux sélectionnés comme réalisés ?\n"+rows.map(x=>x.description).join("\n")+"\nAnnuler = conserver les suivis ouverts."))return;
+  const prev=v.futureWork;v.futureWork=prev.map(x=>ids.has(x.id)&&x.status==="open"?{...x,status:"done",closedAt:new Date().toISOString(),completedWoId:String(wo.id)}:x);
+  try{saveClients();}catch(e){v.futureWork=prev;alert("Les suivis restent ouverts : sauvegarde impossible.");}
+}
+
 function jlLiveVehicle(clientId,vehicleId){
   if(clientId==null||vehicleId==null||String(clientId)===""||String(vehicleId)==="")return null;
   return CLIENTS.find(c=>String(c.id)===String(clientId))?.vehicles?.find(v=>String(v.id)===String(vehicleId))||null;
@@ -9617,6 +9705,7 @@ async function s10FinishWorkOrderAtomicOwner({
     if (typeof renderInvoiceList === "function") renderInvoiceList();
     showPage("page-invoice-list");
     openInvoiceEditModal(storedInvoice.number);
+    jlFutureFinishConfirmed(storedWO);
     return true;
   };
   CLOUD_DATA_READY = false;
@@ -9887,6 +9976,7 @@ showPage("page-invoice-list");
 
 // 3) Ouvrir la facture en résumé (lecture seule) avec bouton Modifier
 openInvoiceEditModal(invoice.number);
+  jlFutureFinishConfirmed(wo);
   }catch(error){
     console.error("[S08] Fermeture BT bloquée",error);
     alert("Fermeture du BT annulée : "+String(error?.message||error));
@@ -10322,6 +10412,7 @@ $("woDetailCard").style.display = "block";
         <option value="">Sélectionner un client d'abord</option>
       </select>
 
+      <div id="jlFutureNewWO"></div>
       <label>Description</label>
       <textarea id="woDescription" style="min-height:100px;"></textarea>
 
@@ -10368,7 +10459,8 @@ if (btnAddClient){
   cSel.onchange = () => {
     const vSel = $("woVehicleSelect");
     if(!vSel)return;
-    vSel.replaceChildren(new Option("Sélectionner",""));
+    vSel.replaceChildren(new Option("Sélectionner",""));jlFutureNewWO();
+    vSel.onchange=jlFutureNewWO;
     const client = CLIENTS.find(c => String(c.id) === String(cSel.value));
     if (!client || !Array.isArray(client.vehicles))return;
     client.vehicles.forEach(v => {
@@ -10390,7 +10482,7 @@ if (btnAddClient){
     cSel.onchange();
     if(!vSel)return;
     const target=String(detail.vehicleId);
-    vSel.value=[...vSel.options].some(option=>option.value===target)?target:current;
+    vSel.value=[...vSel.options].some(option=>option.value===target)?target:current;jlFutureNewWO();
   };
   document.addEventListener("client:vehicle-saved",handleNewVehicleForWO);
           
@@ -10476,6 +10568,7 @@ const statusLabel =
       placeholder="Description du problème ou du travail">${escapeHTML(wo.description || "")}</textarea>
   </div>
 
+  <div id="jlFutureWO"></div>
   <!-- PIÈCES -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -10999,6 +11092,7 @@ if (stopBtn){
 }
 
 
+jlFutureMount($("jlFutureWO"),wo.clientId,wo.vehicleId,String(wo.id));
 const saveBtn = $("woSaveBtn");
 if (saveBtn){
   saveBtn.onclick = () => {
@@ -12305,10 +12399,10 @@ function renderVehiclesPage(){
       trim:v.trim||"",color:v.color||"",engine:v.engine||"",
       transmission:v.transmission||"",drivetrain:v.drivetrain||"",
       fuel:v.fuel||"",tireSize:v.tireSize||"",
-      plate:v.plate||"",vin:v.vin||"",km:v.km??""
+      plate:v.plate||"",vin:v.vin||"",km:v.km??"",futureWork:jlFutureRows(v)
     }));
   });
-  const filtered=vehicles.filter(v=>moduleMatchesSearch(
+  const filtered=vehicles.filter(v=>(!$("jlFutureFilter")?.checked||jlFutureOpen(v).length>0)&&moduleMatchesSearch(
     [v.client,v.customerName,v.year,v.make,v.model,v.trim,v.color,v.engine,
       v.transmission,v.drivetrain,v.fuel,v.tireSize,v.plate,v.vin,v.km],query
   ));
@@ -12348,6 +12442,7 @@ function renderVehiclesPage(){
     for(const key of ["year","make","model","trim","km","plate"]){
       const td=document.createElement("td");
       td.textContent=String(v[key]??"") || "—";
+      if(key==="model"&&jlFutureOpen(v).length){const badge=document.createElement("div");badge.innerHTML=jlFutureBadge(v);td.append(badge);}
       td.style.whiteSpace="nowrap";
       tr.appendChild(td);
     }
@@ -12600,6 +12695,7 @@ loadInvoices?.();
 
   content.innerHTML = renderVehicleModalContent(client, vehicle);
   modal.style.display = "flex";
+  jlFutureMount($("jlFutureVehicle"),client.id,vehicle.id);
 
 }
 
@@ -12721,6 +12817,7 @@ loadInvoices?.();
     </div>
 
     <div class="card" style="margin-bottom:12px;">
+      <div id="jlFutureVehicle"></div>
       <h3 style="margin:0 0 8px;">Historique des bons de travail</h3>
       <table style="width:100%;">
         <thead>
@@ -12985,17 +13082,19 @@ function renderClientModal(id){
     wrap.innerHTML=client.vehicles.map((v,idx)=>`
       <div style="border:1px solid var(--border);border-radius:6px;padding:6px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;">
         <div>
-          <div><strong>${escapeHTML([v.year,v.make,v.model,v.trim].filter(Boolean).join(' '))}</strong></div>
+          <div><strong>${escapeHTML([v.year,v.make,v.model,v.trim].filter(Boolean).join(' '))}</strong> ${jlFutureBadge(v)}</div>
           <div class="small">${escapeHTML([v.color,v.engine,v.transmission,v.drivetrain].filter(Boolean).join(' · '))}</div>
           <div class="small">Plaque: ${escapeHTML(v.plate||'')} | VIN: ${escapeHTML(v.vin||'')} | KM: ${escapeHTML(String(v.km||''))}</div>
           <div class="small">${v.notes||''}</div>
         </div>
         <div style="display:flex; gap:8px;">
+  <button type="button" class="ghost" data-role="future-veh" data-index="${idx}">Fiche</button>
   <button class="ghost jl-edit-icon" title="Modifier" aria-label="Modifier" data-role="edit-veh" data-index="${idx}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/></svg></button>
   <button class="ghost danger" data-index="${idx}" data-role="del-veh">Supprimer</button>
 </div>
       </div>
     `).join('');
+    wrap.querySelectorAll('button[data-role="future-veh"]').forEach(btn=>{btn.onclick=()=>{const v=client.vehicles[Number(btn.dataset.index)];if(v&&confirm("Ouvrir la fiche véhicule ? Enregistre d’abord les modifications client en cours.")){closeClientModal();openVehicleModal(client.id,v.id);}};});
     wrap.querySelectorAll('button[data-role="del-veh"]').forEach(btn=>{
       btn.addEventListener('click',()=>{
         // S07-F11 : confirmation explicite avant suppression d'un véhicule.
