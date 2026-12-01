@@ -8718,7 +8718,8 @@ function woAddLaborLine(wo) {
 
   modal.style.display = "flex";
 
-  if (!SERVICES.length) {
+  const packages=jlPackageRows().filter(p=>Array.isArray(p.lines)&&p.lines.length&&p.lines.every(jlPackageValidLine));
+  if (!SERVICES.length && !packages.length) {
     listEl.innerHTML = `<div class="muted">Aucun service enregistré.</div>`;
     return;
   }
@@ -8782,6 +8783,14 @@ function woAddLaborLine(wo) {
       modal.style.display = "none";
     };
   });
+  for(const pkg of packages.sort((a,b)=>jlPackageCategory(a).localeCompare(jlPackageCategory(b),"fr")||a.name.localeCompare(b.name,"fr"))){
+    const item=document.createElement("div");item.style.cssText="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px";
+    const title=document.createElement("b");title.textContent="📦 "+pkg.name;
+    const meta=document.createElement("div");meta.className="muted";meta.textContent="Catégorie : "+jlPackageCategory(pkg)+" · Forfait de "+pkg.lines.length+" lignes · "+money(pkg.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $";
+    const button=document.createElement("button");button.type="button";button.className="ghost";button.textContent="➕ Utiliser pour ce bon";button.onclick=()=>{if(jlPackageAddToWO(wo,pkg.id))modal.style.display="none";};
+    item.append(title,meta,button);listEl.append(item);
+  }
+
 }
 
   
@@ -9220,6 +9229,8 @@ function woRemoveLabor(woId,index){
 // 1.9 — Vehicle follow-ups, stored in the existing garage-scoped client snapshot.
 
 /* Forfaits : modèles indépendants, stockés dans les paramètres du garage courant. */
+function jlPackageCategories(){return [...document.querySelectorAll("#srvCategory option")].map(o=>o.value).filter(Boolean);}
+function jlPackageCategory(row){return jlPackageCategories().includes(row?.category)?row.category:"Divers";}
 function jlPackageRows(){
   try{const v=JSON.parse(localStorage.getItem(STORAGE.settings)||"{}").servicePackages;return Array.isArray(v)?v:[];}catch(_){return [];}
 }
@@ -9235,23 +9246,26 @@ function jlPackageValidLine(l){
   return l&&["part","labor"].includes(l.type)&&String(l.description||"").trim()&&Number.isFinite(l.qty)&&l.qty>0&&Number.isFinite(l.price)&&l.price>=0&&Number.isFinite(l.cost)&&l.cost>=0&&Number.isSafeInteger(Math.round(l.qty*Math.round(l.price*100)))&&Number.isSafeInteger(Math.round(l.qty*Math.round(l.cost*100)));
 }
 
+function jlPackageAddToWO(wo,pkgId){
+    const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return false;
+    const pkg=jlPackageRows().find(x=>x.id===pkgId);if(!pkg||!Array.isArray(pkg.lines)||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return false;
+    const oldParts=(current.parts||[]).slice(),oldLabor=(current.labor||[]).slice();
+    if(!validateAndUpdateVehicleKM(current))return false;
+    current.parts=[...oldParts,...pkg.lines.filter(l=>l.type==="part").map(l=>({name:l.description,number:l.number||"",supplier:l.supplier||"",qty:l.qty,cost:l.cost,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
+    current.labor=[...oldLabor,...pkg.lines.filter(l=>l.type==="labor").map(l=>({description:l.description,hours:l.qty,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
+    try{if(persistActiveWO(current)===false)throw Error("Enregistrement refusé.");}catch(err){current.parts=oldParts;current.labor=oldLabor;woRenderLines(current);alert(err.message);return false;}
+    woRenderLines(current);return true;
+}
 function jlPackageMountWO(host,wo){
   if(!host)return;host.replaceChildren();
   if(!jlFutureContext()||wo.__fromHistory||wo.__fromInvoice||!woCanEditFinancials(wo))return;
   const rows=jlPackageRows().filter(x=>Array.isArray(x.lines)&&x.lines.length&&x.lines.every(jlPackageValidLine));
   if(!rows.length)return;
   const select=document.createElement("select");select.add(new Option("— Choisir un forfait —",""));
-  for(const row of rows)select.add(new Option(row.name,row.id));
+  for(const row of rows)select.add(new Option(jlPackageCategory(row)+" · "+row.name,row.id));
   const add=document.createElement("button");add.type="button";add.className="ghost";add.textContent="+ Ajouter le forfait";
   add.onclick=()=>{
-    const current=jlCatalogEditableWO();if(!current||String(current.id)!==String(wo.id))return;
-    const pkg=jlPackageRows().find(x=>x.id===select.value);if(!pkg||!pkg.lines.length||!pkg.lines.every(jlPackageValidLine))return;
-    const oldParts=(current.parts||[]).slice(),oldLabor=(current.labor||[]).slice();
-    if(!validateAndUpdateVehicleKM(current))return;
-    current.parts=[...oldParts,...pkg.lines.filter(l=>l.type==="part").map(l=>({name:l.description,number:l.number||"",supplier:l.supplier||"",qty:l.qty,cost:l.cost,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
-    current.labor=[...oldLabor,...pkg.lines.filter(l=>l.type==="labor").map(l=>({description:l.description,hours:l.qty,rate:l.price,total:Math.round(l.qty*Math.round(l.price*100))/100}))];
-    try{if(persistActiveWO(current)===false)throw Error("Enregistrement refusé.");}catch(err){current.parts=oldParts;current.labor=oldLabor;woRenderLines(current);alert(err.message);return;}
-    woRenderLines(current);select.value="";
+    if(jlPackageAddToWO(wo,select.value))select.value="";
   };
   host.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";host.append(select,add);
 }
@@ -9270,6 +9284,8 @@ function jlPackageRender(){
   const name=e("input");name.placeholder="Nom du forfait";name.maxLength=120;
   const description=e("input");description.placeholder="Description (facultatif)";description.maxLength=300;
   const heading=e("h3","Nouveau forfait");
+  const category=e("select");category.setAttribute("aria-label","Catégorie du forfait");for(const cat of jlPackageCategories())category.add(new Option(cat,cat));
+  const categoryLabel=e("label","Catégorie du forfait");categoryLabel.append(category);
   const selector=e("select");selector.style.cssText="flex:1;min-width:180px";
   const table=e("table");table.style.width="100%";
   const totals=e("div");totals.style.cssText="text-align:right;margin:8px 0";
@@ -9296,22 +9312,23 @@ function jlPackageRender(){
     });table.append(body);sum();
   }
   function sum(){const total=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.price)?l.qty*l.price:0),0),cost=draft.reduce((n,l)=>n+(Number.isFinite(l.qty*l.cost)?l.qty*l.cost:0),0);totals.textContent="Coûtant : "+money(cost)+" $ · Vente : "+money(total)+" $ · Profit : "+money(total-cost)+" $";}
-  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier le forfait":"Nouveau forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();name.focus();}
+  function open(row=null,duplicate=false){if(!allowed())return;id=duplicate?null:row?.id||null;heading.textContent=id?"Modifier le forfait":"Nouveau forfait";name.value=row?(row.name+(duplicate?" (copie)":"")):"";description.value=row?.description||"";category.value=row?jlPackageCategory(row):"Entretien";draft=JSON.parse(JSON.stringify(row?.lines||[]));status.textContent="";form.hidden=false;refreshPicker();redraw();name.focus();}
   pick.append(selector,btn("+ Ajouter",()=>{
     if(!selector.value)return;const [kind,i]=selector.value.split(":");const item=loadArrayFromStorage(kind==="part"?STORAGE.parts:STORAGE.services)[Number(i)];if(!item)return;
     const hourly=kind==="labor"&&!(Number(item.priceFixed)>0)&&Number(item.hours)>0;
     draft.push({type:kind,description:String(item.name||""),number:String(item.number||""),supplier:String(item.supplier||""),qty:hourly?Number(item.hours):1,cost:kind==="part"?Number(item.cost||0):0,price:kind==="part"?Number(item.price||0):hourly?Number(item.rate||0):Number(item.priceFixed||0)});selector.value="";redraw();
   }),btn("+ Ligne personnalisée",()=>{draft.push({type:"part",description:"",number:"",supplier:"",qty:1,cost:0,price:0});redraw();}));
   const scroll=e("div");scroll.style.overflowX="auto";scroll.append(table);
-  form.append(heading,name,description,pick,scroll,totals,btn("Enregistrer",()=>{
+  form.append(heading,name,categoryLabel,description,pick,scroll,totals,btn("Enregistrer",()=>{
     if(!allowed())return;
     if(!name.value.trim()||!draft.length||!draft.every(jlPackageValidLine)){status.textContent="Indique un nom et des lignes valides.";return;}
-    const row={id:id||crypto.randomUUID(),name:name.value.trim(),description:description.value.trim(),lines:draft.map(l=>({...l,description:l.description.trim()}))};
+    const row={id:id||crypto.randomUUID(),name:name.value.trim(),category:category.value,description:description.value.trim(),lines:draft.map(l=>({...l,description:l.description.trim()}))};
     try{jlPackageSave([...jlPackageRows().filter(x=>x.id!==row.id),row]);jlPackageRender();}catch(err){status.textContent=err.message;}
   },true),btn("Annuler",()=>{form.hidden=true;}),status);
   toolbar.append(btn("+ Nouveau forfait",()=>open(),true),search);list.append(toolbar);
+  const categoryFilter=e("select");categoryFilter.add(new Option("Toutes les catégories",""));for(const cat of jlPackageCategories())categoryFilter.add(new Option(cat,cat));categoryFilter.style.cssText="width:auto;min-width:160px";toolbar.append(categoryFilter);categoryFilter.onchange=()=>renderList();
   const results=e("div");list.append(results);
-  function renderList(){results.replaceChildren();const q=search.value.trim().toLocaleLowerCase("fr");const rows=jlPackageRows().filter(x=>(x.name+" "+(x.description||"")).toLocaleLowerCase("fr").includes(q));if(!rows.length)results.append(e("p","Aucun forfait.","muted"));for(const row of rows){const line=e("div");line.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)";const label=e("div");label.style.flex="1";label.append(e("strong",row.name),e("div",row.lines.length+" lignes · "+money(row.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $","muted"));line.append(label,btn("✎",()=>open(row)),btn("Dupliquer",()=>open(row,true)),btn("Supprimer",()=>{if(!allowed()||!confirm("Supprimer ce forfait ?"))return;try{jlPackageSave(jlPackageRows().filter(x=>x.id!==row.id));jlPackageRender();}catch(err){alert(err.message);}}));results.append(line);}}
+  function renderList(){results.replaceChildren();const q=search.value.trim().toLocaleLowerCase("fr");const rows=jlPackageRows().filter(x=>(!categoryFilter.value||jlPackageCategory(x)===categoryFilter.value)&&(x.name+" "+(x.description||"")+" "+jlPackageCategory(x)).toLocaleLowerCase("fr").includes(q));if(!rows.length)results.append(e("p","Aucun forfait.","muted"));for(const row of rows){const line=e("div");line.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)";const label=e("div");label.style.flex="1";label.append(e("strong",row.name),e("div",jlPackageCategory(row)+" · "+row.lines.length+" lignes · "+money(row.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $","muted"));line.append(label,btn("✎",()=>open(row)),btn("Dupliquer",()=>open(row,true)),btn("Supprimer",()=>{if(!allowed()||!confirm("Supprimer ce forfait ?"))return;try{jlPackageSave(jlPackageRows().filter(x=>x.id!==row.id));jlPackageRender();}catch(err){alert(err.message);}}));results.append(line);}}
   search.oninput=renderList;host.append(form,list);renderList();
 }
 
@@ -20258,7 +20275,7 @@ if (window.garageSupabase) {
     };
     setup("s08CatalogPart",catalogParts,"une pièce");
     setup("s08CatalogService",catalogServices,"un service");
-    const packages=get("jlQuotePackage");if(packages){packages.replaceChildren(new Option("— Choisir un forfait —",""));for(const row of jlPackageRows())if(Array.isArray(row.lines)&&row.lines.length&&row.lines.every(jlPackageValidLine))packages.add(new Option(row.name,row.id));}
+    const packages=get("jlQuotePackage");if(packages){packages.replaceChildren(new Option("— Choisir un forfait —",""));for(const row of jlPackageRows())if(Array.isArray(row.lines)&&row.lines.length&&row.lines.every(jlPackageValidLine))packages.add(new Option(jlPackageCategory(row)+" · "+row.name,row.id));}
   }
   // S08 : recherche instantanée dans les clients déjà chargés, sans écriture.
   const clientLookup=get("s08ClientLookup"),clientResults=get("s08ClientResults");
