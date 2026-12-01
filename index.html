@@ -8830,7 +8830,7 @@ function woAddLaborLine(wo) {
   for(const pkg of packages.sort((a,b)=>jlPackageCategory(a).localeCompare(jlPackageCategory(b),"fr")||a.name.localeCompare(b.name,"fr"))){
     const item=document.createElement("div");item.style.cssText="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px";
     const title=document.createElement("b");title.textContent="📦 "+pkg.name;
-    const meta=document.createElement("div");meta.className="muted";meta.textContent="Catégorie : "+jlPackageCategory(pkg)+" · Forfait de "+pkg.lines.length+" lignes · "+money(pkg.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $";
+    const meta=document.createElement("div");meta.className="muted";meta.textContent="Catégorie : "+jlPackageCategory(pkg)+" · Forfait de "+pkg.lines.length+" lignes · "+money(pkg.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $"+jlPackageTaskLabel(pkg);
     const button=document.createElement("button");button.type="button";button.className="ghost";button.textContent="➕ Utiliser pour ce bon";button.onclick=()=>{if(jlPackageAddToWO(wo,pkg.id))modal.style.display="none";};
     item.append(title,meta,button);listEl.append(item);
   }
@@ -9295,6 +9295,7 @@ function jlConsumablesNewQuoteLines(){
   const cents=Math.round(part.rate*100);
   return [{type:"part",description:part.name,number:"",supplier:"",qty:1,costCents:0,priceCents:cents,amountCents:cents}];
 }
+function jlPackageTaskLabel(pkg){if(!pkg?.inspectionTemplateId)return "";const t=window.JLInspectionCore?.templates(SETTINGS).find(x=>x.id===pkg.inspectionTemplateId);return " · "+(t?"📋 Fiche : "+t.name:"⚠ Fiche indisponible");}
 function jlPackageCategories(){return [...document.querySelectorAll("#srvCategory option")].map(o=>o.value).filter(Boolean);}
 function jlPackageCategory(row){return jlPackageCategories().includes(row?.category)?row.category:"Divers";}
 function jlPackageRows(){
@@ -9349,7 +9350,7 @@ function jlPackageOpenPicker(wo,trigger){
     if(!rows.length)list.append(make("p","Aucun forfait trouvé.","muted"));
     for(const p of rows){
       const item=make("div");item.style.cssText="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap";
-      const info=make("div");info.style.flex="1";info.append(make("b","📦 "+p.name),make("div",jlPackageCategory(p)+" · "+p.lines.length+" lignes · "+money(p.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $","muted"));if(p.description)info.append(make("div",p.description,"muted"));
+      const info=make("div");info.style.flex="1";info.append(make("b","📦 "+p.name),make("div",jlPackageCategory(p)+" · "+p.lines.length+" lignes · "+money(p.lines.reduce((n,l)=>n+l.qty*l.price,0))+" $"+jlPackageTaskLabel(p),"muted"));if(p.description)info.append(make("div",p.description,"muted"));
       const use=make("button","➕ Utiliser pour ce bon","ghost");use.type="button";use.style.cssText="width:auto;flex:0 0 auto";use.onclick=()=>{if(jlPackageAddToWO(wo,p.id))close();};item.append(info,use);list.append(item);
     }
   }
@@ -20402,7 +20403,7 @@ if (window.garageSupabase) {
     };
     setup("s08CatalogPart",catalogParts,"une pièce");
     setup("s08CatalogService",catalogServices,"un service");
-    const packages=get("jlQuotePackage");if(packages){packages.replaceChildren(new Option("— Choisir un forfait —",""));for(const row of jlPackageRows())if(Array.isArray(row.lines)&&row.lines.length&&row.lines.every(jlPackageValidLine))packages.add(new Option(jlPackageCategory(row)+" · "+row.name,row.id));}
+    const packages=get("jlQuotePackage");if(packages){packages.replaceChildren(new Option("— Choisir un forfait —",""));for(const row of jlPackageRows())if(Array.isArray(row.lines)&&row.lines.length&&row.lines.every(jlPackageValidLine))packages.add(new Option(jlPackageCategory(row)+" · "+row.name+jlPackageTaskLabel(row),row.id));}
   }
   // S08 : recherche instantanée dans les clients déjà chargés, sans écriture.
   const clientLookup=get("s08ClientLookup"),clientResults=get("s08ClientResults");
