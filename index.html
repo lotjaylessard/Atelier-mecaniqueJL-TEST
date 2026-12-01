@@ -9272,18 +9272,17 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   field("description","Travail recommandé","text").maxLength=300;
   const priority=field("priority","Priorité","select");for(const [value,label] of [["watch","À surveiller"],["planned","À prévoir"],["urgent","Urgent"]])priority.add(new Option(label,value));
   field("notes","Notes (facultatif)","textarea").maxLength=1500;
-  const dateBox=el("div");dateBox.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:end";
-  const dateMode=el("select");dateMode.setAttribute("aria-label","Précision de la date cible");
+  const dateBox=el("div");dateBox.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,220px);gap:8px;align-items:end";
+  const dateMode=el("select");dateMode.setAttribute("aria-label","Précision de la date cible");dateMode.style.cssText="width:100%;min-width:0;box-sizing:border-box";
   for(const [value,label] of [["day","Date précise"],["month","Mois seulement"]])dateMode.add(new Option(label,value));
-  const dateLabel=el("label","Date cible (facultatif)");dateLabel.style.cssText="flex:1;min-width:140px";
-  const dateInput=el("input");dateInput.type="date";dateInput.style.cssText="width:100%;box-sizing:border-box;color-scheme:light dark";fields.date=dateInput;
+  const dateLabel=el("label","Date cible (facultatif)");dateLabel.style.cssText="min-width:0;width:100%";
+  const dateInput=el("input");dateInput.type="date";dateInput.style.cssText="width:100%;box-sizing:border-box";dateInput.setAttribute("aria-label","Date cible, ouvrir le calendrier");dateInput.addEventListener("click",()=>{if(typeof dateInput.showPicker==="function"){try{dateInput.showPicker();}catch(_error){/* calendrier natif disponible */}}});fields.date=dateInput;
   dateLabel.append(dateInput);dateBox.append(dateLabel,dateMode);
   const monthBox=el("div");monthBox.style.cssText="display:flex;gap:6px;align-items:center;flex:1;min-width:160px";
   const monthSelect=el("select");monthSelect.setAttribute("aria-label","Mois cible");monthSelect.add(new Option("Mois",""));
   for(let m=1;m<=12;m++){const val=String(m).padStart(2,"0");monthSelect.add(new Option(new Date(Date.UTC(2024,m-1,1)).toLocaleDateString("fr-CA",{month:"long",timeZone:"UTC"}),val));}
-  const yearInput=el("input");yearInput.type="number";yearInput.min="1";yearInput.max="9999";yearInput.step="1";yearInput.setAttribute("aria-label","Année cible");yearInput.style.width="95px";monthBox.append(monthSelect,yearInput);dateBox.append(monthBox);
-  const calendar=button("📅",()=>{try{if(typeof dateInput.showPicker==="function")dateInput.showPicker();else dateInput.focus();}catch(_){dateInput.focus();}});calendar.title="Ouvrir le calendrier";calendar.setAttribute("aria-label","Ouvrir le calendrier");dateBox.append(calendar);
-  function showDateMode(){const month=dateMode.value==="month";dateInput.style.display=month?"none":"";monthBox.style.display=month?"flex":"none";calendar.style.display=month?"none":"";}
+  const yearInput=el("input");yearInput.type="number";yearInput.min="1";yearInput.max="9999";yearInput.step="1";yearInput.setAttribute("aria-label","Année cible");yearInput.style.width="95px";monthBox.append(monthSelect,yearInput);dateLabel.append(monthBox);
+  function showDateMode(){const month=dateMode.value==="month";dateInput.style.display=month?"none":"";monthBox.style.display=month?"flex":"none";}
   dateMode.onchange=()=>{if(dateMode.value==="month"&&dateInput.value){monthSelect.value=dateInput.value.slice(5,7);yearInput.value=dateInput.value.slice(0,4);}showDateMode();};
   form.append(dateBox);showDateMode();
   function readTargetDate(){if(dateMode.value!=="month")return dateInput.value;if(!monthSelect.value)return "";const y=Number(yearInput.value);return Number.isInteger(y)&&y>=1&&y<=9999?String(y).padStart(4,"0")+"-"+monthSelect.value:"invalid";}
