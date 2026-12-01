@@ -7993,7 +7993,7 @@ const isPaid = totalPaid >= Number(wo.total || 0);
   </p>
 
   <p>
-    <b>Véhicule :</b> ${wo.vehicleLabel}
+    <b>Véhicule :</b> ${escapeHTML(jlWoVehicleLabel(wo))}
   </p>
 
   <p style="margin-top:6px;">
@@ -8457,7 +8457,8 @@ function s07VehicleHeader(wo){
   // Toutes les caractéristiques sont visibles, sans ouverture supplémentaire.
   // Une fiche historique avec instantané ne prend pas les valeurs du véhicule actuel.
   const {vehicle}=woContactInfo(wo);
-  const v=wo.vehicleSnapshot || (vehicle ? s07VehicleSnapshot(vehicle) : null);
+  const live=jlActiveWoVehicle(wo);
+  const v=live?s07VehicleSnapshot(live):wo.vehicleSnapshot || (vehicle ? s07VehicleSnapshot(vehicle) : null);
   if(!v)return '';
   const fields=[
     ['Sous-modèle',v.trim],['Couleur',v.color],['Moteur',v.engine],
@@ -9197,6 +9198,29 @@ function woRemoveLabor(woId,index){
 
 
 // S04-F03 : lecture des coordonnees existantes, sans migration des anciens BT.
+// Resolve active documents by stable IDs, never by a mutable vehicle label.
+function jlLiveVehicle(clientId,vehicleId){
+  if(clientId==null||vehicleId==null||String(clientId)===""||String(vehicleId)==="")return null;
+  return CLIENTS.find(c=>String(c.id)===String(clientId))?.vehicles?.find(v=>String(v.id)===String(vehicleId))||null;
+}
+function jlActiveWoVehicle(wo){
+  if(!wo||wo.__fromHistory||wo.__fromInvoice||!["en_cours","termine","billed"].includes(wo.status)||INVOICES.some(i=>String(i.workOrderNumber)===String(wo.number)&&(i.status==="paid"||i.archived)))return null;
+  return jlLiveVehicle(wo.clientId,wo.vehicleId);
+}
+function jlWoVehicleLabel(wo){
+  const v=jlActiveWoVehicle(wo);
+  return (v&&[v.year,v.make,v.model].filter(Boolean).join(" "))||wo.vehicleLabel||"";
+}
+function jlActiveQuoteVehicle(q){
+  if(!q||jlQuoteArchived(q))return null;
+  const d=q.content||{};
+  const wo=jlQuoteLinkedWorkOrder(q);
+  return jlLiveVehicle(d.linkedClientId,d.linkedVehicleId)||jlActiveWoVehicle(wo);
+}
+function jlQuoteVehicleLabel(q){
+  const d=q.content||{},v=jlActiveQuoteVehicle(q);
+  return (v&&[v.year,v.make,v.model,v.trim||v.submodel||v.subModel,v.engine].filter(x=>String(x??"").trim()).join(" "))||d.vehicleLabel||"";
+}
 function woContactInfo(wo){
   // Les fiches client et vehicule sont la source des coordonnees et du KM courant.
   // Recharger uniquement pour la lecture : ne modifie pas les anciens BT.
@@ -9234,9 +9258,10 @@ function woContactHtml(wo){
   const email=String(client?.email||'').trim();
   const address=String(client?.address||'').trim();
   const phoneDigits=phone.replace(/[^+0-9]/g,'');
-  const vin=String(wo.vehicleSnapshot?.vin||vehicle?.vin||'').trim();
-  const plate=String(wo.vehicleSnapshot?.plate||vehicle?.plate||'').trim();
-  const v=wo.vehicleSnapshot || (vehicle?s07VehicleSnapshot(vehicle):null);
+  const live=jlActiveWoVehicle(wo);
+  const v=live?s07VehicleSnapshot(live):wo.vehicleSnapshot || (vehicle?s07VehicleSnapshot(vehicle):null);
+  const vin=String(live?v.vin:(wo.vehicleSnapshot?.vin||vehicle?.vin||'')).trim();
+  const plate=String(live?v.plate:(wo.vehicleSnapshot?.plate||vehicle?.plate||'')).trim();
   const vehicleTitle=[v?.year,v?.make,v?.model].filter(Boolean).join(' ')||wo.vehicleLabel||'Non renseigné';
   return `
     <div class="wo-contact-grid s07-wo-header-grid" style="margin:10px 0 12px;">
@@ -9286,7 +9311,7 @@ function woMatchesSearch(wo, search, contactInfo){
   if (!q) return true;
   const {client,vehicle} = contactInfo || woContactInfo(wo);
   const fields = [
-    wo.number,wo.clientName,wo.vehicleLabel,wo.description,
+    wo.number,wo.clientName,jlWoVehicleLabel(wo),wo.description,
     client?.name,client?.firstName,client?.lastName,client?.phone,
     vehicle?.vin,vehicle?.plate
   ];
@@ -9319,7 +9344,7 @@ function workOrderSortValue(wo,key){
       const c = CLIENTS.find(c => (wo.clientId != null && String(c.id) === String(wo.clientId)) || (c.name && wo.clientName && c.name === wo.clientName));
       return c ? (`${c.lastName || ""} ${c.firstName || ""}`.trim() || String(c.name || wo.clientName || "")) : String(wo.clientName || "");
     }
-    case "vehicle": return String(wo.vehicleLabel || "");
+    case "vehicle": return jlWoVehicleLabel(wo);
     case "km": return woDisplayKm(wo).value;
     case "description": return String(wo.description || "");
     case "status": return String(wo.status || "");
@@ -9447,7 +9472,7 @@ const isPaid = invoice && invoice.status === "paid";
       <td>${wo.number || ""}</td>
       <td>${wo.date || ""}</td>
       <td>${clientNameDisplay}</td>
-      <td>${wo.vehicleLabel || ""}</td>
+      <td>${escapeHTML(jlWoVehicleLabel(wo))}</td>
       <td id="wo-km-cell-${wo.id}">
         <div>
           <span class="muted">KM :</span>
@@ -9752,7 +9777,7 @@ const invoice = {
   number: btToInvoiceNumber(wo.number),
   workOrderNumber: wo.number,
   customer: wo.clientName,
-  vehicle: wo.vehicleLabel,
+  vehicle: jlWoVehicleLabel(wo),
   vehicleKm: currentKm || null,
   date: new Date().toLocaleDateString("fr-CA"),
   items: [],
@@ -9942,7 +9967,7 @@ function openWorkOrderDetail(wo){
       <h2>${wo.__fromInvoice ? "Facture" : "Bon de travail"} #${wo.number}</h2>
 
       <p><b>Client :</b> ${wo.clientName}</p>
-      <p><b>Véhicule :</b> ${wo.vehicleLabel}</p>
+      <p><b>Véhicule :</b> ${escapeHTML(jlWoVehicleLabel(wo))}</p>
 
       <p>
         <b>Kilométrage :</b>
@@ -12785,6 +12810,7 @@ function s07SaveVehicleDetails(button){
   try{
     renderVehiclesPage();
     renderClientsTable();
+    renderWorkOrders();
   }catch(err){
     console.error("[S07-F05] Rafraîchissement de l'affichage impossible",err);
   }
@@ -15118,7 +15144,7 @@ function jlScheduleDayRender(){
     first.textContent=String(ap.time||"—")+" · "+String(q.quote_number||"SO")+" · "+
       String(q.content.clientName||"Client")+(jlQuoteCompleted(q)?" · ✓ Terminé":"");
     desc.className="jl-work-description";
-    desc.textContent=[q.content.vehicleLabel,q.content.description].filter(Boolean).join("\n");
+    desc.textContent=[jlQuoteVehicleLabel(q),q.content.description].filter(Boolean).join("\n");
     link.append(first,desc);
     jlScheduleDragBind(link,q);
     link.addEventListener("click",()=>jlAppointmentOpen(q));
@@ -16384,7 +16410,7 @@ async function dashboardRefreshPendingQuotes(){
       const d=q.content||{};
       return {title:String(q.quote_number||"SO"),
         subtitle:String(d.clientName||"Client inconnu")+
-          (d.vehicleLabel?" · "+String(d.vehicleLabel):""),
+          (jlQuoteVehicleLabel(q)?" · "+jlQuoteVehicleLabel(q):""),
         detail:String(d.description||"").slice(0,110)||
           "Montant : "+money(Number(d.totalCents||0)/100)+" $",
         onClick:()=>jlDashboardOpenQuote(q.id)};
@@ -16665,7 +16691,7 @@ jlDashboardFillList("lastWorkOrdersBox",activeWO.map(wo=>{
   return {
     title:"#"+String(wo.number||"—")+" · "+money(estimate)+" $ estimés",
     subtitle:String(wo.clientName||"Client inconnu")+
-      (wo.vehicleLabel?" · "+String(wo.vehicleLabel):""),
+      (jlWoVehicleLabel(wo)?" · "+jlWoVehicleLabel(wo):""),
     detail:desc,
     onClick:()=>openWorkOrderFromDashboard(wo.id)
   };
@@ -21313,7 +21339,7 @@ if (window.garageSupabase) {
     // Les soumissions recentes conservent les IDs du véhicule sélectionné.
     // Lire les détails dans sa fiche courante, sans inventer les champs manquants.
     const linkedClient=currentClients().find(c=>String(c.id)===String(d.linkedClientId??""));
-    const linkedVehicle=linkedClient?.vehicles?.find(v=>String(v.id)===String(d.linkedVehicleId??""));
+    const linkedVehicle=jlActiveQuoteVehicle(q)||linkedClient?.vehicles?.find(v=>String(v.id)===String(d.linkedVehicleId??""));
     // Présentation par champs comme la ligne Client, sans modifier la soumission.
     const vehicleFields=linkedVehicle?{
       Year:linkedVehicle.year,
@@ -21468,7 +21494,7 @@ if (window.garageSupabase) {
       case "number":return String(q.quote_number||"");
       case "date":return String(q.created_at||"");
       case "client":return String(d.clientName||"");
-      case "vehicle":return String(d.vehicleLabel||"");
+      case "vehicle":return jlQuoteVehicleLabel(q);
       case "description":return String(d.description||"");
       case "total":return Number(d.totalCents)||0;
       case "followup":return jlQuoteFollowup(q).last??0;
@@ -21503,7 +21529,7 @@ if (window.garageSupabase) {
         filter==="approved"?q.status==="sent"&&!!q.content?.approvalConfirmedAt:q.status===filter
       )
     )&&
-      [q.quote_number,q.content?.clientName,q.content?.vehicleLabel,q.content?.description]
+      [q.quote_number,q.content?.clientName,jlQuoteVehicleLabel(q),q.content?.description]
         .join(" ").toLocaleLowerCase("fr").includes(search));
     const direction=quoteSortDirection==="asc"?1:-1;
     rows.sort((a,b)=>{
@@ -21522,7 +21548,7 @@ if (window.garageSupabase) {
     for(const q of rows){
       const d=q.content||{},tr=document.createElement("tr");
       const labels={draft:"Brouillon",sent:"Envoyée",approved:"Approuvée",declined:"Refusée",expired:"Expirée",converted:"Convertie"};
-      for(const val of [q.quote_number,String(q.created_at||"").slice(0,10),d.clientName||"",d.vehicleLabel||"",d.description||"",fmtQuote(d.totalCents||0)]){
+      for(const val of [q.quote_number,String(q.created_at||"").slice(0,10),d.clientName||"",jlQuoteVehicleLabel(q),d.description||"",fmtQuote(d.totalCents||0)]){
         const td=document.createElement("td");td.textContent=val;tr.append(td);
       }
       const statusCell=document.createElement("td"),pill=document.createElement("span");
