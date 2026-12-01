@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.8.2",date:"2026-11-30",title:"Informations des véhicules",items:["Actualisation des renseignements des véhicules dans les bons de travail et soumissions actifs liés à une fiche.","Conservation des factures payées et du kilométrage historique."]},
 {version:"1.8.1",date:"2026-11-30",title:"Factures sans frais",items:["Clôture des factures à 0 $ sans mode de paiement ni encaissement fictif.","Conservation de l’historique et des contrôles des paiements."]},
 {version:"1.8.0",date:"2026-11-30",title:"Interface mobile",items:["Menu rétractable et accès permanent à la minuterie sur téléphone.","Adaptation des tableaux, formulaires, fenêtres et calendriers aux petits écrans, sans refonte du bureau."]},
 {version:"1.7.1",date:"2026-11-30",title:"Simplification des dépenses",items:["Retrait de la section de sous-traitance devenue redondante avec le module Fournisseurs.","Conservation des données historiques et des statistiques financières existantes."]},
