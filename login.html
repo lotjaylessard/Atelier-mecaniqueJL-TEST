@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Connexion — Garage-Mecanik</title>
+  <title>Connexion — Atelier-Mécanique</title>
 
   <style>
     body {
@@ -153,7 +153,7 @@
 
 <div class="login-wrapper">
   <div class="login-core">
-    <h2>Atelier-mecaniqueJL</h2>
+    <h2>Atelier-Mécanique</h2>
     <p class="subtitle">Accès sécurisé à l'atelier</p>
 
     <form id="loginForm">
@@ -176,6 +176,7 @@
       <p class="subtitle">Choisis un nouveau mot de passe pour ton compte.</p>
       <input id="newPassword" type="password" placeholder="Nouveau mot de passe (8 caractères minimum)" autocomplete="new-password" minlength="8" required>
       <input id="confirmPassword" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password" minlength="8" required>
+      <label style="display:flex;align-items:center;gap:8px;color:#aaa;font-size:13px;margin-bottom:12px"><input id="showResetPassword" type="checkbox" style="width:auto;margin:0">Afficher les mots de passe</label>
       <button id="saveNewPassword" type="submit">Enregistrer le nouveau mot de passe</button>
     </form>
     <div id="loginError" class="error" role="status" aria-live="polite"></div>
@@ -185,34 +186,34 @@
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm";
 
+    // Capture the callback before the SDK can consume the URL.
+    const searchParams=new URLSearchParams(location.search);
+    const fragmentParams=new URLSearchParams(location.hash.replace(/^#/,""));
+    const callbackType=fragmentParams.get("type")||searchParams.get("type")||"";
+    const recoveryHint=searchParams.has("recovery")||callbackType==="recovery";
+    const inviteHint=callbackType==="invite"||searchParams.has("invite");
+    const access=fragmentParams.get("access_token"),refresh=fragmentParams.get("refresh_token");
+    const tokenHash=searchParams.get("token_hash"),code=searchParams.get("code");
+    const callbackError=fragmentParams.has("error")||searchParams.has("error")||fragmentParams.has("error_code")||searchParams.has("error_code");
+    const inviteProof=Boolean((access&&refresh)||tokenHash||code);
     const supabase = createClient(
       "https://nraijzsodgojkpyigefu.supabase.co",
       "sb_publishable_s0hqtqnGd4KgeyVr2Y4ltg_dI4qhjcA",
         {
     auth: {
-  persistSession: true
+  persistSession: true,
+  detectSessionInUrl: false,
+  flowType: 'implicit'
 }
   }
     );
 
+
     const byId=id=>document.getElementById(id);
     const status=byId("loginError");
-    const searchParams=new URLSearchParams(location.search);
-    const fragmentParams=new URLSearchParams(location.hash.replace(/^#/,""));
-    const recoveryHint=searchParams.has("recovery") || fragmentParams.get("type")==="recovery";
-    // An invitation supplies an actual Supabase auth token/code, not just ?invite=1.
-    // Capture these markers BEFORE supabase-js processes the redirect hash.
-    const inviteHint=fragmentParams.get("type")==="invite" ||
-      searchParams.get("type")==="invite" || searchParams.has("invite");
-    const inviteProof=Boolean(
-      (fragmentParams.has("access_token") && fragmentParams.has("refresh_token")) ||
-      searchParams.has("token_hash") || searchParams.has("code")
-    );
-    let recoveryMode=recoveryHint;
-    let recoveryReady=false;
-    let inviteMode=inviteHint && inviteProof && !recoveryHint;
-    let inviteReady=false;
-    let busy=false;
+    let recoveryMode=recoveryHint, recoveryReady=false;
+    let inviteMode=inviteHint && inviteProof && !recoveryHint, inviteReady=false;
+    let verifiedUserId=null, busy=false;
     function notice(message,ok=false){
       status.textContent=message;
       status.classList.toggle("ok",ok);
@@ -224,39 +225,39 @@
       byId("newPasswordForm").hidden=mode!=="reset";
       notice("");
     }
-    display(recoveryMode||inviteMode?"reset":"login");
-    // Invite link MUST contain Supabase proof and establish an actual session.
-    // Ordinary sessions and bare ?invite=1 must not enable password setup.
-    supabase.auth.onAuthStateChange((event,session)=>{
-      if(event==="PASSWORD_RECOVERY"){
-        recoveryMode=true;
-        recoveryReady=!!session;
-        inviteMode=false;inviteReady=false;
+    const cleanCallback=()=>history.replaceState(null,"",location.pathname);
+    display(recoveryHint||inviteHint?"pending":"login");
+    if(recoveryHint||inviteHint){
+      notice("Vérification du lien sécurisé…");
+      try{
+        if(callbackError||!inviteProof)throw Error("Invalid callback");
+        // Never accept an ordinary pre-existing session as proof of a reset.
+        let result;
+        if(access&&refresh && callbackType===(recoveryHint?"recovery":"invite")){
+          result=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
+        }else if(tokenHash&&callbackType===(recoveryHint?"recovery":"invite")){
+          result=await supabase.auth.verifyOtp({token_hash:tokenHash,type:callbackType});
+        }else if(code){
+          result=await supabase.auth.exchangeCodeForSession(code);
+        }else throw Error("Invalid callback type");
+        if(result.error||!result.data?.session)throw Error("Callback rejected");
+        const {data,error}=await supabase.auth.getUser();
+        if(error||!data?.user?.id||data.user.id!==result.data.session.user?.id)throw Error("Session rejected");
+        verifiedUserId=data.user.id;
+        recoveryReady=recoveryMode;
+        inviteReady=inviteMode;
+        if(!recoveryReady&&!inviteReady)throw Error("Invalid setup");
+        cleanCallback();
         display("reset");
-      }else if(inviteMode && inviteProof && session &&
-                (event==="SIGNED_IN" || event==="INITIAL_SESSION")){
-        inviteReady=true;
-        display("reset");
+      }catch(error){
+        recoveryReady=false;inviteReady=false;verifiedUserId=null;
+        cleanCallback();
+        display(recoveryHint?"forgot":"login");
+        notice(recoveryHint?"Lien expiré, déjà utilisé ou invalide. Demande un nouveau courriel de réinitialisation.":"Invitation expirée ou invalide. Demande un nouveau lien à l’administrateur.");
       }
-    });
-    const initial=await supabase.auth.getSession();
-    if(recoveryMode){
-      // Une session déjà ouverte n'est PAS une preuve de récupération :
-      // seul l'événement PASSWORD_RECOVERY confirme le lien reçu par courriel.
-      if(!recoveryReady){
-        display("forgot");
-        notice("Lien expiré ou invalide. Demande un nouveau courriel de réinitialisation.");
-      }
-    }else if(inviteMode){
-      if(initial.data?.session && inviteProof){
-        inviteReady=true;display("reset");
-      }else{
-        inviteMode=false;inviteReady=false;
-        display("login");
-        notice("Invitation expirée ou invalide. Demande un nouveau lien à l'administrateur.");
-      }
-    }else if(initial.data?.session){
-      location.replace("index.html");
+    }else{
+      const initial=await supabase.auth.getSession();
+      if(initial.data?.session)location.replace("index.html");
     }
     byId("loginForm").addEventListener("submit",async event=>{
       event.preventDefault();
@@ -297,6 +298,7 @@
         notice("Demande non confirmée. Réessaie dans quelques minutes ou contacte l'administrateur.");
       }finally{busy=false;byId("sendRecovery").disabled=false;}
     });
+    byId("showResetPassword").addEventListener("change",event=>{for(const id of ["newPassword","confirmPassword"])byId(id).type=event.target.checked?"text":"password";});
     byId("newPasswordForm").addEventListener("submit",async event=>{
       event.preventDefault();
       if(busy)return;
@@ -308,19 +310,20 @@
       busy=true;byId("saveNewPassword").disabled=true;notice("");
       try{
         const {data:{session},error:sessionError}=await supabase.auth.getSession();
-        if(sessionError||!session||!((recoveryMode&&recoveryReady)||(inviteMode&&inviteReady&&inviteProof)))
+        if(sessionError||!session||session.user?.id!==verifiedUserId||!((recoveryMode&&recoveryReady)||(inviteMode&&inviteReady&&inviteProof)))
           throw Error("Invalid password setup session");
         const {error}=await supabase.auth.updateUser({password});
         if(error)throw error;
         byId("newPassword").value="";byId("confirmPassword").value="";
         await supabase.auth.signOut();
+        verifiedUserId=null;
         recoveryMode=false;recoveryReady=false;
         inviteMode=false;inviteReady=false;
         history.replaceState(null,"",location.pathname);
         display("login");
         notice("Mot de passe modifié. Tu peux maintenant te connecter.",true);
       }catch(error){
-        notice("Lien expiré ou mot de passe refusé. Demande un nouveau lien si nécessaire.");
+        notice("Modification impossible. Vérifie que le nouveau mot de passe respecte les exigences de sécurité. Si le lien est expiré, demande un nouveau courriel.");
       }finally{busy=false;byId("saveNewPassword").disabled=false;}
     });
   </script>
