@@ -10309,7 +10309,7 @@ function openWorkOrderDetail(wo){
 
   detail.appendChild(backBar);
 
-  const appointmentInfo=document.createElement("div");appointmentInfo.id="jlWoAppointmentInfo";appointmentInfo.className="card";appointmentInfo.style.cssText="padding:10px 14px;margin-bottom:12px";detail.appendChild(appointmentInfo);
+  const appointmentInfo=document.createElement("div");appointmentInfo.id="jlWoAppointmentInfo";appointmentInfo.className="card";appointmentInfo.style.cssText="padding:10px 14px;margin-bottom:12px";appointmentInfo.textContent="📅 Planification du BT";detail.appendChild(appointmentInfo);
 
   // TEST #16A : lecture seule à l'ouverture. Ne pas modifier le BT.
   // Le kilométrage de repli sert uniquement à afficher le champ.
@@ -14991,10 +14991,13 @@ function jlAppointmentTarget(q){const wo=jlQuoteLinkedWorkOrder(q);if(wo)openWor
 async function jlWoAppointmentMount(wo){
  const host=document.getElementById('jlWoAppointmentInfo');if(!host)return;const garage=ACTIVE_GARAGE_ID;let q=jlWoAppointmentRow(wo);
  if(wo.__fromInvoice){host.hidden=true;return;}
- if(wo.sourceQuoteId||wo.sourceQuoteNumber){try{const query=window.garageSupabase.from('garage_quotes').select('id,quote_number,status,content,converted_bt_id').eq('garage_id',garage);const {data,error}=await (wo.sourceQuoteId?query.eq('id',wo.sourceQuoteId):query.eq('quote_number',wo.sourceQuoteNumber)).maybeSingle();if(error||!data)throw Error('Soumission liée indisponible');q=data;}catch(err){host.textContent='Rendez-vous : '+err.message;return;}}
- if(!host.isConnected||garage!==ACTIVE_GARAGE_ID||String($('woEditId')?.value)!==String(wo.id))return;
- host.replaceChildren();const ap=q.content?.appointment;const label=document.createElement('span');label.textContent=ap?.date?'📅 '+ap.date+' à '+ap.time+' · '+(ap.durationMinutes||60)+' min':'📅 Aucun rendez-vous planifié';host.append(label);
- if(wo.status==='en_cours'&&!wo.__fromHistory&&jlFutureContext()){const b=document.createElement('button');b.type='button';b.className='ghost';b.style.cssText='width:auto;margin:0 0 0 12px';b.textContent=ap?.date?'Modifier / annuler':'Planifier';b.onclick=()=>jlAppointmentOpen(q,true);host.append(b);}
+ host.style.cssText='padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+ const label=document.createElement('span'),button=document.createElement('button');button.type='button';button.className='ghost';button.style.cssText='width:auto;margin:0';button.textContent='📅 Planifier le BT';
+ const editable= !wo.__fromHistory&&!['termine','billed'].includes(wo.status);
+ host.replaceChildren(label);if(editable)host.append(button);
+ const draw=()=>{const ap=q.content?.appointment;label.textContent=ap?.date?'📅 '+ap.date+' à '+ap.time+' · '+(ap.durationMinutes||60)+' min':'Aucun rendez-vous planifié';button.textContent=ap?.date?'📅 Modifier / annuler':'📅 Planifier le BT';};draw();
+ let ready=!(wo.sourceQuoteId||wo.sourceQuoteNumber);button.onclick=()=>{if(!ready){alert('Le rendez-vous de la soumission liée doit être chargé avant de le modifier.');return;}if(!jlFutureContext()){alert('La synchronisation du garage doit être disponible pour planifier le BT.');return;}jlAppointmentOpen(q,true);};
+ if(!ready){label.textContent='Chargement du rendez-vous lié…';try{const query=window.garageSupabase.from('garage_quotes').select('id,quote_number,status,content,converted_bt_id').eq('garage_id',garage);const {data,error}=await (wo.sourceQuoteId?query.eq('id',wo.sourceQuoteId):query.eq('quote_number',wo.sourceQuoteNumber)).maybeSingle();if(error||!data)throw Error('Soumission liée indisponible');if(!host.isConnected||garage!==ACTIVE_GARAGE_ID)return;q=data;ready=true;draw();}catch(err){label.textContent='Rendez-vous : '+err.message;}}
 }
 function jlQuoteLinkedWorkOrder(q){
   if(q?.woId)return WORKORDERS.find(w=>String(w.id)===String(q.woId))||null;
