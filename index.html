@@ -2080,6 +2080,8 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-profit-metric{border:1px solid var(--border);border-radius:6px;padding:9px;min-width:0;display:flex;flex-direction:column;gap:4px}
 .jl-profit-metric small{color:var(--muted);font-size:12px}.jl-profit-metric strong{font-size:16px;font-variant-numeric:tabular-nums}
 .jl-profit-breakdown{margin-top:12px}.jl-profit-breakdown table{width:100%;font-size:13px;margin-top:6px}
+
+.jl-profile-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:9px;margin:0 0 12px}.jl-profile-tabs button{flex:1 1 110px;min-width:0;font-size:13px;padding:8px 10px}.jl-profile-content[hidden]{display:none!important}.jl-profile-heading{margin:0 0 10px;color:var(--accent)}.jl-profile-content{min-width:0}.jl-profile-content .jl-profit-panel{margin-top:0}.jl-profile-content[data-jl-profile-panel="history"]{overflow-x:auto}
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -12672,6 +12674,21 @@ function jlProfitIndex(){
   const result=r=>{r=r||blank();return {...r,sales:r.unknownSales?null:r.sales,profit:r.unknownProfit?null:r.profit,baseProfit:r.unknownProfit?null:r.baseProfit,balance:r.unknownBalance?null:r.balance};};
   return {client:c=>result(clients.get(id(c))),vehicle:(c,v)=>result(vehicles.get(key(c,v)))};
 }
+function jlProfileTabs(kind){
+  return '<div class="jl-profile-tabs" role="tablist" aria-label="Sections de la fiche">'+[["info","Informations"],["profit","Rentabilité"],["history","Historique"]].map(([key,label],i)=>'<button type="button" role="tab" id="jl-'+kind+'-tab-'+key+'" aria-controls="jl-'+kind+'-panel-'+key+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'" class="'+(i===0?'':'ghost')+'" data-jl-profile-tab="'+key+'">'+label+'</button>').join("")+'</div>';
+}
+function jlProfilePanelStart(kind,key){
+  return '<section class="jl-profile-content" role="tabpanel" id="jl-'+kind+'-panel-'+key+'" aria-labelledby="jl-'+kind+'-tab-'+key+'" data-jl-profile-panel="'+key+'"'+(key==="info"?"":" hidden")+'>';
+}
+function jlBindProfileTabs(root){
+  const tabs=Array.from(root.querySelectorAll("[data-jl-profile-tab]"));
+  const activate=key=>{for(const btn of tabs){const active=btn.dataset.jlProfileTab===key;btn.setAttribute("aria-selected",String(active));btn.tabIndex=active?0:-1;btn.classList.toggle("ghost",!active);}
+    for(const panel of root.querySelectorAll("[data-jl-profile-panel]"))panel.hidden=panel.dataset.jlProfilePanel!==key;};
+  for(const [i,btn] of tabs.entries()){
+    btn.onclick=()=>activate(btn.dataset.jlProfileTab);
+    btn.onkeydown=e=>{let n;if(e.key==="ArrowRight")n=(i+1)%tabs.length;else if(e.key==="ArrowLeft")n=(i+tabs.length-1)%tabs.length;else if(e.key==="Home")n=0;else if(e.key==="End")n=tabs.length-1;else return;e.preventDefault();activate(tabs[n].dataset.jlProfileTab);tabs[n].focus();};
+  }
+}
 function jlProfitPanel(client,vehicle=null){
   const index=jlProfitIndex(),r=vehicle?index.vehicle(client.id,vehicle.id):index.client(client.id);
   const amount=v=>v===null?"—":money(v)+" $",margin=r.sales>0&&r.baseProfit!==null?(r.baseProfit/r.sales*100).toLocaleString("fr-CA",{maximumFractionDigits:1})+" %":"—";
@@ -12679,7 +12696,7 @@ function jlProfitPanel(client,vehicle=null){
   const metric=(label,value,style="")=>'<div class="jl-profit-metric"><small>'+label+'</small><strong style="'+style+'">'+value+'</strong></div>';
   const vehicles=Array.isArray(client.vehicles)?client.vehicles:[];
   const breakdown=!vehicle&&vehicles.length?'<div class="jl-profit-breakdown"><strong>Répartition par véhicule</strong><div style="overflow-x:auto"><table><thead><tr><th>Véhicule</th><th style="text-align:right">Ventes</th><th style="text-align:right">Profit brut</th></tr></thead><tbody>'+vehicles.map(v=>{const f=index.vehicle(client.id,v.id);return '<tr><td>'+escapeHTML([v.year,v.make,v.model,v.trim].filter(Boolean).join(" ")||"Véhicule")+'</td><td style="text-align:right;white-space:nowrap">'+amount(f.sales)+'</td><td style="text-align:right;white-space:nowrap;'+color(f.profit)+'">'+amount(f.profit)+'</td></tr>';}).join("")+'</tbody></table></div></div>':"";
-  return '<details class="jl-profit-panel"><summary>Rentabilité <span class="muted">· Historique complet</span></summary><div class="jl-profit-metrics">'+metric("Ventes hors taxes",amount(r.sales))+metric("Profit brut estimé",amount(r.profit),color(r.profit))+metric("Factures payées",String(r.count))+metric("Marge hors pourboires",margin)+metric("Panier moyen",r.count&&r.sales!==null?amount(r.sales/r.count):"—")+metric("Solde à encaisser",amount(r.balance))+'</div>'+breakdown+'<p class="muted" style="font-size:12px;margin:8px 0 0">Factures payées, hors taxes. Profit après coût des pièces, pourboires inclus; intérêts et frais généraux exclus. Les données historiques non vérifiables sont indiquées par un tiret.'+(!vehicle?' Les factures sans véhicule identifiable restent dans le total client.':'')+'</p></details>';
+  return '<div class="jl-profit-panel"><div class="muted" style="font-size:12px">Historique complet</div><div class="jl-profit-metrics">'+metric("Ventes hors taxes",amount(r.sales))+metric("Profit brut estimé",amount(r.profit),color(r.profit))+metric("Factures payées",String(r.count))+metric("Marge hors pourboires",margin)+metric("Panier moyen",r.count&&r.sales!==null?amount(r.sales/r.count):"—")+metric("Solde à encaisser",amount(r.balance))+'</div>'+breakdown+'<p class="muted" style="font-size:12px;margin:8px 0 0">Factures payées, hors taxes. Profit après coût des pièces, pourboires inclus; intérêts et frais généraux exclus. Les données historiques non vérifiables sont indiquées par un tiret.'+(!vehicle?' Les factures sans véhicule identifiable restent dans le total client.':'')+'</p></div>';
 }
 function jlProfitCell(tr,value,isProfit=false){
   const td=document.createElement("td");td.textContent=value===null?"—":money(value)+" $";
@@ -13038,6 +13055,7 @@ loadInvoices?.();
   }
 
   content.innerHTML = renderVehicleModalContent(client, vehicle);
+  jlBindProfileTabs(content);
   modal.style.display = "flex";
   jlFutureMount($("jlFutureVehicle"),client.id,vehicle.id);
 
@@ -13132,10 +13150,14 @@ loadInvoices?.();
     });
   }
       return `
-    <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
+    <div style="margin-bottom:10px">
       <div class="muted" style="font-size:12px">CLIENT</div>
       <strong>${escapeHTML(clientName || client.name || '')}</strong>
       <h3 style="color:var(--accent);margin:12px 0 8px">🚗 ${escapeHTML([vehicle.year,vehicle.make,vehicle.model,vehicle.trim].filter(Boolean).join(' '))}</h3>
+    </div>
+    ${jlProfileTabs("vehicle")}
+    ${jlProfilePanelStart("vehicle","info")}
+    <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
       <div id="s07VehicleDetailsForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px 12px;">
         <label style="grid-column:1 / -1;min-width:0;font-size:13px">NIV / VIN<input data-s07-vehicle="vin" type="text" placeholder="17 caractères — remplissage automatique" autocomplete="off" spellcheck="false" value="${escapeHTML(String(vehicle.vin??''))}" style="width:100%;margin-top:4px;box-sizing:border-box"></label>
         <label style="min-width:0;font-size:13px">Année<input data-s07-vehicle="year" type="number" min="0" value="${escapeHTML(String(vehicle.year??''))}" style="width:100%;margin-top:4px;box-sizing:border-box"></label>
@@ -13160,9 +13182,13 @@ loadInvoices?.();
       <div id="s07VehicleSaveStatus" role="status" aria-live="polite" style="text-align:right;font-size:12px;margin-top:5px;color:var(--muted)">Les modifications doivent être enregistrées avant de fermer.</div>
     </div>
 
-    <div class="card" style="margin-bottom:12px;">
-      ${jlProfitPanel(client,vehicle)}
       <div id="jlFutureVehicle"></div>
+    </section>
+    ${jlProfilePanelStart("vehicle","profit")}
+      ${jlProfitPanel(client,vehicle)}
+    </section>
+    ${jlProfilePanelStart("vehicle","history")}
+    <div class="card" style="margin-bottom:12px;">
       <h3 style="margin:0 0 8px;">Historique des bons de travail</h3>
       <table style="width:100%;">
         <thead>
@@ -13199,6 +13225,7 @@ loadInvoices?.();
         </tbody>
       </table>
     </div>
+    </section>
   `;
 }
 
@@ -13341,6 +13368,8 @@ function renderClientModal(id){
   const clientInvoices=invoices.filter(inv=>(inv.customer||'').toLowerCase()===(client.name||'').toLowerCase());
 
   content.innerHTML=`
+    ${isNew?"":'<h3 class="jl-profile-heading">'+escapeHTML(clientDisplayName(client))+'</h3>'+jlProfileTabs("client")}
+    ${isNew?"":jlProfilePanelStart("client","info")}
     <div style="display:flex;flex-direction:column;gap:14px;">
       <div>
         <h3 style="margin:0 0 6px;color:var(--accent);">Informations client</h3>
@@ -13403,20 +13432,15 @@ function renderClientModal(id){
         <div id="s07ClientVehicleSaveStatus" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;color:var(--muted)"></div>
       </div>
 
-      <div>
-        ${isNew?"":jlProfitPanel(client)}
-        <h3 style="margin:10px 0 6px;color:var(--accent);">Historique (factures)</h3>
-        <div id="clientHistory" class="small"></div>
-      </div>
-
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
         ${isNew ? '' : '<button id="clientDeleteBtn" class="ghost">Supprimer client</button>'}
         <button id="clientSaveBtn" type="button">💾 Enregistrer</button>
       </div>
       <div id="s07ClientSaveStatus" role="status" aria-live="polite" style="text-align:right;font-size:12px;color:var(--muted)">Les changements doivent être enregistrés avant de fermer.</div>
     </div>
+    ${isNew?"":"</section>"+jlProfilePanelStart("client","profit")+jlProfitPanel(client)+"</section>"+jlProfilePanelStart("client","history")+'<h3 style="margin:10px 0 6px;color:var(--accent);">Historique (factures)</h3><div id="clientHistory" class="small"></div></section>'}
   `;
-
+  if(!isNew)jlBindProfileTabs(content);
 
   function renderVehiclesList(){
     const wrap=$('clientVehiclesList');
