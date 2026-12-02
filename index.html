@@ -2072,6 +2072,14 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #jlAppointmentConflict:not([hidden]){border:1px solid #d97706;background:rgba(217,119,6,.12);color:var(--text,#fff);padding:9px;border-radius:6px;font-weight:600;margin:8px 0}
 .jl-appointment-row-actions button{padding:4px 8px;font-size:12px}
 @media(max-width:620px){.jl-appointment-inputs{grid-template-columns:minmax(0,1fr)}}
+
+.jl-profit-panel{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--card)}
+.jl-profit-panel summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:14px}
+.jl-profit-panel summary .muted{font-weight:400;font-size:12px}
+.jl-profit-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.jl-profit-metric{border:1px solid var(--border);border-radius:6px;padding:9px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.jl-profit-metric small{color:var(--muted);font-size:12px}.jl-profit-metric strong{font-size:16px;font-variant-numeric:tabular-nums}
+.jl-profit-breakdown{margin-top:12px}.jl-profit-breakdown table{width:100%;font-size:13px;margin-top:6px}
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -12632,13 +12640,14 @@ if (btnNewClient) {
 /* S05-F04 : recherche et tri en lecture seule des vehicules. */
 function jlProfitIndex(){
   const clients=new Map(),vehicles=new Map(),id=v=>v==null?"":String(v),key=(c,v)=>JSON.stringify([id(c),id(v)]);
-  const blank=()=>({sales:0,profit:0,count:0,unknownSales:0,unknownProfit:0});
+  const blank=()=>({sales:0,profit:0,baseProfit:0,count:0,unknownSales:0,unknownProfit:0,balance:0,unknownBalance:0,lastPaid:""});
   const norm=v=>String(v||"").trim().toLocaleLowerCase("fr-CA");
   const number=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
-  const add=(map,k,sales,profit)=>{if(!map.has(k))map.set(k,blank());const r=map.get(k);r.count++;if(sales===null)r.unknownSales++;else r.sales+=sales;if(profit===null)r.unknownProfit++;else r.profit+=profit;};
+  const add=(map,k,entry)=>{if(!map.has(k))map.set(k,blank());const r=map.get(k);if(!entry.paid){if(entry.balance===null)r.unknownBalance++;else r.balance+=entry.balance;return;}r.count++;if(entry.date>r.lastPaid)r.lastPaid=entry.date;if(entry.sales===null)r.unknownSales++;else r.sales+=entry.sales;if(entry.profit===null)r.unknownProfit++;else{r.profit+=entry.profit;r.baseProfit+=entry.baseProfit;}};
   const woByNumber=new Map();for(const w of WORKORDERS){const n=id(w.number);if(!n)continue;if(woByNumber.has(n))woByNumber.set(n,null);else woByNumber.set(n,w);}
   for(const inv of INVOICES){
-    if(String(inv.status||"").toLowerCase()!=="paid"||!monthlyInvoiceSettlementDate(inv))continue;
+    const paid=String(inv.status||"").toLowerCase()==="paid",date=paid?monthlyInvoiceSettlementDate(inv):"";
+    if(paid&&!date)continue;
     const wo=woByNumber.get(id(inv.workOrderNumber||inv.referenceWO));
     const cid=id(inv.customerId||wo?.clientId);
     if(inv.customerId&&wo?.clientId&&id(inv.customerId)!==id(wo.clientId))continue;
@@ -12648,17 +12657,29 @@ function jlProfitIndex(){
     const sales=total!==null&&gst!==null&&qst!==null&&gst>=0&&qst>=0?total-gst-qst:null;
     const parts=Array.isArray(wo?.parts)?wo.parts:null;
     const cost=parts&&parts.every(p=>number(p.qty)!==null&&number(p.cost)!==null)?parts.reduce((n,p)=>n+Number(p.qty)*Number(p.cost),0):null;
-    const profit=sales!==null&&cost!==null?sales-cost+jlTipAmount(inv):null;
-    add(clients,id(c.id),sales,profit);
+    const baseProfit=sales!==null&&cost!==null?sales-cost:null;
+    const profit=baseProfit!==null?baseProfit+jlTipAmount(inv):null;
+    const balance=paid?0:jlInvoiceDisplayBalance(inv);
+    const entry={paid,date,sales,profit,baseProfit,balance:balance===null||!Number.isFinite(balance)?null:balance};
+    add(clients,id(c.id),entry);
     const vid=id(inv.vehicleId||wo?.vehicleId);
     if(inv.vehicleId&&wo?.vehicleId&&id(inv.vehicleId)!==id(wo.vehicleId))continue;
     const list=Array.isArray(c.vehicles)?c.vehicles:[];
     const label=norm(inv.vehicle||wo?.vehicleLabel);
     const vm=vid?list.filter(v=>id(v.id)===vid):list.filter(v=>label&&norm([v.year,v.make,v.model].filter(Boolean).join(" "))===label);
-    if(vm.length===1)add(vehicles,key(c.id,vm[0].id),sales,profit);
+    if(vm.length===1)add(vehicles,key(c.id,vm[0].id),entry);
   }
-  const result=r=>{r=r||blank();return {...r,sales:r.unknownSales?null:r.sales,profit:r.unknownProfit?null:r.profit};};
+  const result=r=>{r=r||blank();return {...r,sales:r.unknownSales?null:r.sales,profit:r.unknownProfit?null:r.profit,baseProfit:r.unknownProfit?null:r.baseProfit,balance:r.unknownBalance?null:r.balance};};
   return {client:c=>result(clients.get(id(c))),vehicle:(c,v)=>result(vehicles.get(key(c,v)))};
+}
+function jlProfitPanel(client,vehicle=null){
+  const index=jlProfitIndex(),r=vehicle?index.vehicle(client.id,vehicle.id):index.client(client.id);
+  const amount=v=>v===null?"—":money(v)+" $",margin=r.sales>0&&r.baseProfit!==null?(r.baseProfit/r.sales*100).toLocaleString("fr-CA",{maximumFractionDigits:1})+" %":"—";
+  const color=v=>v===null||v===0?"":v>0?"color:#4CAF50":"color:#ff4d4d";
+  const metric=(label,value,style="")=>'<div class="jl-profit-metric"><small>'+label+'</small><strong style="'+style+'">'+value+'</strong></div>';
+  const vehicles=Array.isArray(client.vehicles)?client.vehicles:[];
+  const breakdown=!vehicle&&vehicles.length?'<div class="jl-profit-breakdown"><strong>Répartition par véhicule</strong><div style="overflow-x:auto"><table><thead><tr><th>Véhicule</th><th style="text-align:right">Ventes</th><th style="text-align:right">Profit brut</th></tr></thead><tbody>'+vehicles.map(v=>{const f=index.vehicle(client.id,v.id);return '<tr><td>'+escapeHTML([v.year,v.make,v.model,v.trim].filter(Boolean).join(" ")||"Véhicule")+'</td><td style="text-align:right;white-space:nowrap">'+amount(f.sales)+'</td><td style="text-align:right;white-space:nowrap;'+color(f.profit)+'">'+amount(f.profit)+'</td></tr>';}).join("")+'</tbody></table></div></div>':"";
+  return '<details class="jl-profit-panel"><summary>Rentabilité <span class="muted">· Historique complet</span></summary><div class="jl-profit-metrics">'+metric("Ventes hors taxes",amount(r.sales))+metric("Profit brut estimé",amount(r.profit),color(r.profit))+metric("Factures payées",String(r.count))+metric("Marge hors pourboires",margin)+metric("Panier moyen",r.count&&r.sales!==null?amount(r.sales/r.count):"—")+metric("Solde à encaisser",amount(r.balance))+'</div>'+breakdown+'<p class="muted" style="font-size:12px;margin:8px 0 0">Factures payées, hors taxes. Profit après coût des pièces, pourboires inclus; intérêts et frais généraux exclus. Les données historiques non vérifiables sont indiquées par un tiret.'+(!vehicle?' Les factures sans véhicule identifiable restent dans le total client.':'')+'</p></details>';
 }
 function jlProfitCell(tr,value,isProfit=false){
   const td=document.createElement("td");td.textContent=value===null?"—":money(value)+" $";
@@ -13140,6 +13161,7 @@ loadInvoices?.();
     </div>
 
     <div class="card" style="margin-bottom:12px;">
+      ${jlProfitPanel(client,vehicle)}
       <div id="jlFutureVehicle"></div>
       <h3 style="margin:0 0 8px;">Historique des bons de travail</h3>
       <table style="width:100%;">
@@ -13382,6 +13404,7 @@ function renderClientModal(id){
       </div>
 
       <div>
+        ${isNew?"":jlProfitPanel(client)}
         <h3 style="margin:10px 0 6px;color:var(--accent);">Historique (factures)</h3>
         <div id="clientHistory" class="small"></div>
       </div>
