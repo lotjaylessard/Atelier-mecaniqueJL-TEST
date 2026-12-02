@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),{test}=require('node:test'),fs=require('node:fs'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const start=html.indexOf('function jlProfitIndex(){'),end=html.indexOf('function jlProfitPanel(',start);
+const make=new Function('CLIENTS','WORKORDERS','INVOICES','monthlyInvoiceSettlementDate','jlTipAmount','jlInvoiceDisplayBalance',html.slice(start,end)+';return jlProfitIndex()');
+const clients=[{id:1,name:'A',vehicles:[{id:11,year:2020,make:'VW',model:'GTI'},{id:12,year:2020,make:'VW',model:'GTI'}]},{id:2,name:'A',vehicles:[]}];
+const work=[{number:'BT1',clientId:1,vehicleId:11,parts:[{qty:2,cost:20}]},{number:'BT2',clientId:1,vehicleId:12,parts:[{qty:1,cost:200}]}];
+const paid={status:'paid',workOrderNumber:'BT1',total:115,gst:5,qst:10,date:'2026-12-02'};
+const run=rows=>make(clients,work,rows,i=>i.date||'',i=>i.tip||0,i=>i.balance??0);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+test('taxes, cost, tip, negative profit and exact vehicle IDs',()=>{const x=run([{...paid,tip:5},{...paid,workOrderNumber:'BT2'}]);near(x.client(1).sales,200);near(x.client(1).profit,-35);near(x.vehicle(1,11).profit,65);near(x.vehicle(1,12).profit,-100);assert.equal(x.client(2).count,0)});
+test('partial payment counts as outstanding only',()=>{const x=run([paid,{...paid,status:'partial',balance:30}]);assert.equal(x.client(1).count,1);near(x.client(1).sales,100);near(x.client(1).balance,30)});
+test('missing costs are unknown rather than zero',()=>{const x=run([{...paid,workOrderNumber:'missing',customerId:1,vehicleId:11}]);assert.equal(x.client(1).profit,null);near(x.client(1).sales,100)});
+test('ambiguous vehicle stays in client total',()=>{const x=run([{...paid,workOrderNumber:'',customerId:1,vehicle:'2020 VW GTI'}]);assert.equal(x.client(1).count,1);assert.equal(x.vehicle(1,11).count,0);assert.equal(x.vehicle(1,12).count,0)});
+test('ambiguous legacy client is never assigned',()=>{const x=run([{...paid,workOrderNumber:'',customer:'A'}]);assert.equal(x.client(1).count,0);assert.equal(x.client(2).count,0)});
+test('conflicting client or vehicle IDs are not reassigned',()=>{const x=run([{...paid,customerId:2},{...paid,vehicleId:12}]);assert.equal(x.client(1).count,1);assert.equal(x.client(2).count,0);assert.equal(x.vehicle(1,12).count,0);assert.equal(x.vehicle(1,11).count,0)});
+test('paid legacy invoice without date remains in all-time totals',()=>{const x=run([{...paid,date:''}]);near(x.client(1).sales,100);assert.equal(x.client(1).count,1)});
+test('missing tax or balance is unknown',()=>{const x=run([{...paid,gst:null},{...paid,status:'partial',total:null}]);assert.equal(x.client(1).sales,null);assert.equal(x.client(1).profit,null);assert.equal(x.client(1).balance,null)});
