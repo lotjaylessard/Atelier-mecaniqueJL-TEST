@@ -2119,6 +2119,17 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #page-notes .jl-note-options label{display:flex;align-items:center;gap:7px}
 #page-notes .jl-note-options input{margin:0}
 #page-notes .jl-note-dialog textarea{resize:vertical}
+
+#page-notes #notesList[data-view="list"] .jl-note-grid{grid-template-columns:minmax(0,1fr)}
+#page-notes .jl-note-due,.jl-dashboard-note-due{font-size:12px;margin-top:5px;color:var(--muted);font-weight:600}
+#page-notes .jl-note-due[data-state="late"],.jl-dashboard-note-due[data-state="late"]{color:#ef5350}
+#page-notes .jl-note-due[data-state="soon"],.jl-dashboard-note-due[data-state="soon"]{color:#d6a900}
+#page-notes .jl-note-due[data-state="done"],.jl-dashboard-note-due[data-state="done"]{color:#4caf50}
+#page-notes .jl-note-cat-row{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+#page-notes .jl-note-cat-row strong{flex:1;min-width:0;overflow-wrap:anywhere}
+#page-notes .jl-note-cat-dot{width:12px;height:12px;border-radius:50%;flex:none}
+#page-notes #jlNoteCatColor{width:65px;height:36px;padding:3px}
+#page-notes [hidden]{display:none!important}
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -3284,7 +3295,7 @@ window.jlShowSuccess=function(message){
     <div class="jl-notes-tools">
       <input id="noteSearch" type="search" aria-label="Rechercher une note" placeholder="Rechercher une note…">
       <button id="noteDateSort" type="button" class="ghost">Plus récentes ↓</button>
-      <button id="noteArchiveFilter" type="button" class="ghost" aria-pressed="false">Archives</button>
+      <button id="noteArchiveFilter" type="button" class="ghost" aria-pressed="false">Archives</button><button id="jlNoteView" type="button" class="ghost">Liste</button><button id="jlNoteManageCats" type="button" class="ghost">Catégories</button>
     </div>
     <div id="noteCategoryFilter" class="jl-notes-filters" aria-label="Catégories"></div>
     <div id="noteResultCount" class="module-result-count" role="status" aria-live="polite"></div>
@@ -3297,10 +3308,11 @@ window.jlShowSuccess=function(message){
       <label>Titre (facultatif)<input id="jlNoteTitle" maxlength="120" placeholder="Titre de la note"></label>
       <label>Catégorie</label><div id="jlNoteCategories" class="jl-notes-filters"></div>
       <label id="jlNoteContentLabel" for="noteInput">Contenu</label><textarea id="noteInput" rows="5" placeholder="Écrire une note…"></textarea>
-      <div class="jl-note-options"><label><input type="checkbox" id="jlNoteChecklist"> Liste de tâches</label><label><input type="checkbox" id="jlNotePinned"> Épingler</label></div>
+      <label>Échéance (facultative)<input type="date" id="jlNoteDue"></label><div class="jl-note-options"><label><input type="checkbox" id="jlNoteChecklist"> Liste de tâches</label><label><input type="checkbox" id="jlNotePinned"> Épingler</label></div>
       <div class="jl-notes-footer"><button type="button" class="ghost" id="jlNoteCancel">Annuler</button><button type="submit">Enregistrer</button></div>
     </form>
   </dialog>
+  <dialog id="jlNoteCatDialog" class="jl-note-dialog"><div class="jl-notes-head"><h3>Catégories des notes</h3><button type="button" class="ghost" id="jlNoteCatClose" aria-label="Fermer">×</button></div><div id="jlNoteCatList"></div><form id="jlNoteCatForm"><label>Nom<input id="jlNoteCatName" maxlength="30" required></label><label>Couleur<input id="jlNoteCatColor" type="color" value="#478bd0"></label><div class="jl-notes-footer"><button id="jlNoteCatCancel" type="button" class="ghost" hidden>Annuler</button><button id="jlNoteCatSave" type="submit">Ajouter</button></div></form></dialog>
 </div>
 
 <!-- LIENS RAPIDES -->
@@ -16998,6 +17010,7 @@ if ($("lastNotesBox")) {
   const lastFiveNotes = (NOTES || []).filter(n=>!n.archived)
     .sort((a, b) => {
 
+      const ar=jlNoteReminderRank(a),br=jlNoteReminderRank(b);if(ar!==br)return ar<br?-1:1;
       if(!!a.pinned!==!!b.pinned)return a.pinned?-1:1;
       const pa = NOTE_CATEGORY_PRIORITY[(a.category || "").toLowerCase()] || 99;
       const pb = NOTE_CATEGORY_PRIORITY[(b.category || "").toLowerCase()] || 99;
@@ -17024,8 +17037,7 @@ if ($("lastNotesBox")) {
         .slice(0, 100);
 
       const color =
-        NOTE_CATEGORY_COLORS[(n.category || "").toLowerCase()] ||
-        "var(--accent)";
+        jlNoteColor(n);
 
       html += `
         <div
@@ -17045,6 +17057,7 @@ if ($("lastNotesBox")) {
           <div class="muted" style="font-size:0.8rem; margin:2px 0;">
             ${escapeHTML(n.date || "")}
           </div>
+          ${jlNoteDueHtml(n,"jl-dashboard-note-due")}
 
           ${preview ? `
             <div style="font-size:0.85rem; line-height:1.2;">
@@ -18736,7 +18749,22 @@ let NOTES = [];
 let S05_NOTE_DATE_DESC=true;
 let JL_NOTE_FILTER="", JL_NOTE_ARCHIVES=false, JL_NOTE_EDIT=null, JL_NOTE_CATEGORY="general";
 const JL_NOTE_CATEGORIES={urgent:"Urgent",todo:"À faire",general:"Général"};
-function jlNoteCat(n){return Object.hasOwn(JL_NOTE_CATEGORIES,n?.category)?n.category:"general";}
+const JL_NOTE_BASE_COLORS={urgent:"#ef5350",todo:"#d6a900",general:"#478bd0"};
+function jlNoteCustomCats(){return (Array.isArray(SETTINGS?.noteCategories)?SETTINGS.noteCategories:[]).filter(c=>c&&/^custom_[a-z0-9]+$/.test(c.id)&&typeof c.name==="string"&&c.name.trim()&&/^#[0-9a-f]{6}$/i.test(c.color));}
+function jlNoteCategories(){return {...JL_NOTE_CATEGORIES,...Object.fromEntries(jlNoteCustomCats().map(c=>[c.id,c.name]))};}
+function jlNoteCat(n){return Object.hasOwn(jlNoteCategories(),n?.category)?n.category:"general";}
+function jlNoteColor(n){return JL_NOTE_BASE_COLORS[jlNoteCat(n)]||jlNoteCustomCats().find(c=>c.id===jlNoteCat(n))?.color||JL_NOTE_BASE_COLORS.general;}
+function jlNoteDateValid(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
+function jlNoteDue(n,now=new Date()){if(!jlNoteDateValid(n?.dueDate))return null;const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());const days=Math.round((Date.parse(n.dueDate+"T00:00:00Z")-today)/86400000);const tasks=jlNoteTasks(n);const done=!!tasks?.length&&tasks.every(t=>t.done);return {days,state:done?"done":days<0?"late":days<=3?"soon":"future",label:done?"Terminée":days<0?"En retard de "+(-days)+" j":days===0?"Aujourd’hui":days===1?"Demain":days<=3?"Dans "+days+" j":"Échéance : "+n.dueDate};}
+function jlNoteReminderRank(n){const d=jlNoteDue(n);return d?.state==="late"||d?.state==="soon"?d.days:Infinity;}
+function jlNoteDueHtml(n,cls="jl-note-due"){const d=jlNoteDue(n);return d?'<div class="'+cls+'" data-state="'+d.state+'" title="'+n.dueDate+'">'+escapeHTML(d.label)+'</div>':"";}
+function jlNoteViewKey(){return STORAGE.notes+"_view_"+(SUPABASE_USER?.id||"local");}
+function jlNoteView(){return localStorage.getItem(jlNoteViewKey())==="list"?"list":"cards";}
+let JL_NOTE_CAT_EDIT=null;
+function jlNoteSaveCats(cats){SETTINGS.noteCategories=cats;localStorage.setItem(STORAGE.settings,JSON.stringify(SETTINGS));scheduleCloudSync();renderNotes();renderDashboard();}
+function jlNoteCatReset(){JL_NOTE_CAT_EDIT=null;$("jlNoteCatName").value="";$("jlNoteCatColor").value="#478bd0";$("jlNoteCatSave").textContent="Ajouter";$("jlNoteCatCancel").hidden=true;}
+function jlNoteCatRender(){const rows=Object.entries(JL_NOTE_CATEGORIES).map(([id,name])=>({id,name,color:JL_NOTE_BASE_COLORS[id],base:true})).concat(jlNoteCustomCats());$("jlNoteCatList").innerHTML=rows.map(c=>'<div class="jl-note-cat-row"><span class="jl-note-cat-dot" style="background:'+c.color+'"></span><strong>'+escapeHTML(c.name)+'</strong>'+(c.base?'<span class="muted">Par défaut</span>':'<button type="button" class="ghost" data-cat-edit="'+c.id+'" aria-label="Modifier">'+jlNoteIcon("edit")+'</button><button type="button" class="ghost" data-cat-delete="'+c.id+'" aria-label="Supprimer">'+jlNoteIcon("trash")+'</button>')+'</div>').join("");}
+
 function jlNoteTasks(n){return Array.isArray(n?.tasks)?n.tasks.filter(t=>t&&typeof t.text==="string"):null;}
 function loadNotes(){NOTES=loadArrayFromStorage(STORAGE.notes);}
 function saveNotes(){localStorage.setItem(STORAGE.notes,JSON.stringify(NOTES));scheduleCloudSync();}
@@ -18752,31 +18780,31 @@ function jlNoteButton(action,label,icon,pressed){
 function renderNotes(){
  const wrap=$("notesList");if(!wrap)return;
  const search=$("noteSearch")?.value||"";
- const active=NOTES.filter(n=>!!n.archived===JL_NOTE_ARCHIVES);
+ const active=NOTES.filter(n=>!!n.archived===JL_NOTE_ARCHIVES); const cats=jlNoteCategories();if(JL_NOTE_FILTER&&!Object.hasOwn(cats,JL_NOTE_FILTER))JL_NOTE_FILTER="";wrap.dataset.view=jlNoteView();$("jlNoteView").textContent=wrap.dataset.view==="list"?"Cartes":"Liste";
  const filters=$("noteCategoryFilter");
- if(filters)filters.innerHTML=[["","Toutes"],...Object.entries(JL_NOTE_CATEGORIES)].map(([k,v])=>'<button type="button" class="ghost" data-note-filter="'+k+'" aria-pressed="'+(JL_NOTE_FILTER===k)+'">'+v+' ('+active.filter(n=>!k||jlNoteCat(n)===k).length+')</button>').join("");
- const rows=active.filter(n=>(!JL_NOTE_FILTER||jlNoteCat(n)===JL_NOTE_FILTER)&&moduleMatchesSearch([n.title,n.text,n.date,JL_NOTE_CATEGORIES[jlNoteCat(n)],...(jlNoteTasks(n)||[]).map(t=>t.text)],search));
+ if(filters)filters.innerHTML=[["","Toutes"],...Object.entries(cats)].map(([k,v])=>'<button type="button" class="ghost" data-note-filter="'+k+'" aria-pressed="'+(JL_NOTE_FILTER===k)+'">'+escapeHTML(v)+' ('+active.filter(n=>!k||jlNoteCat(n)===k).length+')</button>').join("");
+ const rows=active.filter(n=>(!JL_NOTE_FILTER||jlNoteCat(n)===JL_NOTE_FILTER)&&moduleMatchesSearch([n.title,n.text,n.date,n.dueDate,cats[jlNoteCat(n)],...(jlNoteTasks(n)||[]).map(t=>t.text)],search));
  const priority={urgent:1,todo:2,general:3};
- rows.sort((a,b)=>priority[jlNoteCat(a)]-priority[jlNoteCat(b)]||(S05_NOTE_DATE_DESC?Number(b.id)-Number(a.id):Number(a.id)-Number(b.id)));
+ rows.sort((a,b)=>(priority[jlNoteCat(a)]||4)-(priority[jlNoteCat(b)]||4)||(S05_NOTE_DATE_DESC?Number(b.id)-Number(a.id):Number(a.id)-Number(b.id)));
  $("noteResultCount").textContent=rows.length+" note"+(rows.length===1?"":"s");
  $("noteArchiveFilter").setAttribute("aria-pressed",String(JL_NOTE_ARCHIVES));
  $("noteArchiveFilter").textContent=JL_NOTE_ARCHIVES?"Notes actives":"Archives ("+NOTES.filter(n=>n.archived).length+")";
  const card=n=>{
   const cat=jlNoteCat(n),tasks=jlNoteTasks(n);
   const content=tasks?tasks.map((t,i)=>'<label class="jl-note-task"><input type="checkbox" data-note-task="'+i+'" '+(t.done?'checked ':'')+(n.archived?'disabled ':'')+'aria-label="'+escapeHTML(t.text)+'"><span>'+escapeHTML(t.text)+'</span></label>').join(""):'<div class="jl-note-text">'+escapeHTML(n.text)+'</div>';
-  return '<article class="jl-note-card" data-note-id="'+escapeHTML(n.id)+'" data-note-cat="'+cat+'"><div class="jl-note-card-head"><span class="jl-note-category">'+JL_NOTE_CATEGORIES[cat]+'</span><div class="jl-note-actions">'+(n.archived?jlNoteButton("restore","Restaurer","restore"):jlNoteButton("pin",n.pinned?"Désépingler":"Épingler","pin",!!n.pinned)+jlNoteButton("edit","Modifier","edit")+jlNoteButton("archive","Archiver","archive"))+jlNoteButton("delete","Supprimer","trash")+'</div></div>'+(n.title?'<h3 class="jl-note-title">'+escapeHTML(n.title)+'</h3>':'')+content+'<div class="jl-note-date">'+escapeHTML(n.date)+(tasks?' · '+tasks.filter(t=>t.done).length+'/'+tasks.length+' terminées':'')+'</div></article>';
+  return '<article class="jl-note-card" data-note-id="'+escapeHTML(n.id)+'" data-note-cat="'+cat+'" style="--note-color:'+jlNoteColor(n)+'"><div class="jl-note-card-head"><span class="jl-note-category">'+escapeHTML(cats[cat])+'</span><div class="jl-note-actions">'+(n.archived?jlNoteButton("restore","Restaurer","restore"):jlNoteButton("pin",n.pinned?"Désépingler":"Épingler","pin",!!n.pinned)+jlNoteButton("edit","Modifier","edit")+jlNoteButton("archive","Archiver","archive"))+jlNoteButton("delete","Supprimer","trash")+'</div></div>'+(n.title?'<h3 class="jl-note-title">'+escapeHTML(n.title)+'</h3>':'')+content+jlNoteDueHtml(n)+'<div class="jl-note-date">'+escapeHTML(n.date)+(tasks?' · '+tasks.filter(t=>t.done).length+'/'+tasks.length+' terminées':'')+'</div></article>';
  };
  const pinned=rows.filter(n=>n.pinned&&!JL_NOTE_ARCHIVES),other=rows.filter(n=>!n.pinned||JL_NOTE_ARCHIVES);
  wrap.innerHTML=rows.length?(pinned.length?'<h3 class="jl-note-section">Notes épinglées</h3><div class="jl-note-grid">'+pinned.map(card).join("")+'</div>':'')+(other.length?'<h3 class="jl-note-section">'+(JL_NOTE_ARCHIVES?'Notes archivées':pinned.length?'Autres notes':'Notes actives')+'</h3><div class="jl-note-grid">'+other.map(card).join("")+'</div>':''):'<p class="muted">Aucune note correspondante.</p>';
 }
 function jlNoteRenderCategories(){
- $("jlNoteCategories").innerHTML=Object.entries(JL_NOTE_CATEGORIES).map(([k,v])=>'<button type="button" class="ghost" data-note-cat-choice="'+k+'" aria-pressed="'+(JL_NOTE_CATEGORY===k)+'">'+v+'</button>').join("");
+ $("jlNoteCategories").innerHTML=Object.entries(jlNoteCategories()).map(([k,v])=>'<button type="button" class="ghost" data-note-cat-choice="'+k+'" aria-pressed="'+(JL_NOTE_CATEGORY===k)+'">'+escapeHTML(v)+'</button>').join("");
 }
 function jlNoteOpen(id=null){
  const n=id==null?null:jlNoteFind(id);if(id!=null&&!n)return;
  JL_NOTE_EDIT=n?n.id:null;JL_NOTE_CATEGORY=jlNoteCat(n);
  $("jlNoteDialogTitle").textContent=n?"Modifier la note":"Nouvelle note";
- $("jlNoteTitle").value=n?.title||"";
+ $("jlNoteTitle").value=n?.title||"";$("jlNoteDue").value=jlNoteDateValid(n?.dueDate)?n.dueDate:"";
  const tasks=jlNoteTasks(n);
  $("noteInput").value=tasks?tasks.map(t=>t.text).join("\n"):n?.text||"";
  $("jlNoteChecklist").checked=!!tasks;$("jlNotePinned").checked=!!n?.pinned;
@@ -18794,7 +18822,7 @@ function jlNoteSubmit(){
  if(JL_NOTE_EDIT!=null&&!old){alert("Cette note n’existe plus.");return;}
  const entry=old||{id:Math.max(Date.now(),...NOTES.map(n=>Number(n.id)||0).map(x=>x+1)),date:new Date().toLocaleString("fr-CA")};
  const prev=jlNoteTasks(old)||[];
- entry.title=title;entry.text=text;entry.category=JL_NOTE_CATEGORY;entry.pinned=$("jlNotePinned").checked;
+ entry.title=title;entry.text=text;entry.category=JL_NOTE_CATEGORY;entry.pinned=$("jlNotePinned").checked;const due=$("jlNoteDue").value;if(jlNoteDateValid(due))entry.dueDate=due;else delete entry.dueDate;
  if($("jlNoteChecklist").checked){
   const remaining=prev.slice();
   entry.tasks=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(t=>{const i=remaining.findIndex(x=>x.text===t);return {text:t,done:i<0?false:!!remaining.splice(i,1)[0].done};});
@@ -18804,23 +18832,30 @@ function jlNoteSubmit(){
  $("jlNoteDialog").close();JL_NOTE_ARCHIVES=false;JL_NOTE_FILTER="";$("noteSearch").value="";jlNoteRefresh();
 }
 function exportNotes(){
- const url=URL.createObjectURL(new Blob([JSON.stringify(NOTES,null,2)],{type:"application/json"}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify(NOTES.map(n=>{const c=jlNoteCustomCats().find(c=>c.id===n.category);return c?{...n,categoryMeta:{name:c.name,color:c.color}}:n;}),null,2)],{type:"application/json"}));
  const a=document.createElement("a");a.href=url;a.download="notes_export.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importNotes(evt){
  const file=evt.target.files[0];evt.target.value="";if(!file)return;
  try{
   const data=JSON.parse(await file.text());
-  if(!Array.isArray(data)||data.some(n=>!n||!Number.isSafeInteger(n.id)||typeof n.text!=="string"||typeof n.date!=="string"||!Object.hasOwn(JL_NOTE_CATEGORIES,n.category)||(n.title!=null&&typeof n.title!=="string")||(n.tasks!=null&&(!Array.isArray(n.tasks)||n.tasks.some(t=>!t||typeof t.text!=="string"||typeof t.done!=="boolean")))||(n.pinned!=null&&typeof n.pinned!=="boolean")||(n.archived!=null&&typeof n.archived!=="boolean"))||new Set(data.map(n=>n.id)).size!==data.length)throw Error("Format invalide");
+  if(!Array.isArray(data)||data.some(n=>!n||!Number.isSafeInteger(n.id)||typeof n.text!=="string"||typeof n.date!=="string"||!(Object.hasOwn(jlNoteCategories(),n.category)||(/^custom_[a-z0-9]+$/.test(n.category)&&typeof n.categoryMeta?.name==="string"&&n.categoryMeta.name.trim()&&n.categoryMeta.name.length<=30&&/^#[0-9a-f]{6}$/i.test(n.categoryMeta.color)))||(n.dueDate!=null&&!jlNoteDateValid(n.dueDate))||(n.title!=null&&typeof n.title!=="string")||(n.tasks!=null&&(!Array.isArray(n.tasks)||n.tasks.some(t=>!t||typeof t.text!=="string"||typeof t.done!=="boolean")))||(n.pinned!=null&&typeof n.pinned!=="boolean")||(n.archived!=null&&typeof n.archived!=="boolean"))||new Set(data.map(n=>n.id)).size!==data.length)throw Error("Format invalide");
   const ids=new Set(NOTES.map(n=>String(n.id))),added=data.filter(n=>!ids.has(String(n.id)));
   if(!added.length){alert("Aucune nouvelle note à importer.");return;}
   if(!confirm("Ajouter "+added.length+" note(s) sans remplacer les notes existantes ?"))return;
-  NOTES.push(...added);jlNoteRefresh();
+  const cats=jlNoteCustomCats().slice();for(const n of added){if(!Object.hasOwn(JL_NOTE_CATEGORIES,n.category)&&!cats.some(c=>c.id===n.category))cats.push({id:n.category,name:n.categoryMeta.name,color:n.categoryMeta.color});delete n.categoryMeta;}SETTINGS.noteCategories=cats;localStorage.setItem(STORAGE.settings,JSON.stringify(SETTINGS));NOTES.push(...added);jlNoteRefresh();
  }catch(e){alert("Erreur : fichier de notes invalide.");}
 }
 function initNotesModule(){
  loadNotes();renderNotes();
  $("addNoteBtn").onclick=()=>jlNoteOpen();
+ $("jlNoteView").onclick=()=>{localStorage.setItem(jlNoteViewKey(),jlNoteView()==="list"?"cards":"list");renderNotes();};
+ $("jlNoteManageCats").onclick=()=>{jlNoteCatReset();jlNoteCatRender();$("jlNoteCatDialog").showModal();};
+ $("jlNoteCatClose").onclick=()=>$("jlNoteCatDialog").close();
+ $("jlNoteCatCancel").onclick=jlNoteCatReset;
+ $("jlNoteCatList").onclick=e=>{const edit=e.target.closest("[data-cat-edit]"),del=e.target.closest("[data-cat-delete]");const id=edit?.dataset.catEdit||del?.dataset.catDelete;const c=jlNoteCustomCats().find(c=>c.id===id);if(!c)return;if(edit){JL_NOTE_CAT_EDIT=id;$("jlNoteCatName").value=c.name;$("jlNoteCatColor").value=c.color;$("jlNoteCatSave").textContent="Enregistrer";$("jlNoteCatCancel").hidden=false;}else if(del){if(NOTES.some(n=>n.category===id)){alert("Cette catégorie contient des notes. Modifiez leur catégorie avant de la supprimer.");return;}if(confirm("Supprimer cette catégorie ?")){jlNoteSaveCats(jlNoteCustomCats().filter(c=>c.id!==id));jlNoteCatReset();jlNoteCatRender();}}};
+ $("jlNoteCatForm").onsubmit=e=>{e.preventDefault();const name=$("jlNoteCatName").value.trim(),color=$("jlNoteCatColor").value;if(!name||!/^#[0-9a-f]{6}$/i.test(color))return;if(Object.entries(jlNoteCategories()).some(([id,v])=>id!==JL_NOTE_CAT_EDIT&&v.toLocaleLowerCase("fr")===name.toLocaleLowerCase("fr"))){alert("Cette catégorie existe déjà.");return;}const cats=jlNoteCustomCats().slice();if(JL_NOTE_CAT_EDIT){const i=cats.findIndex(c=>c.id===JL_NOTE_CAT_EDIT);if(i<0)return;cats[i]={id:JL_NOTE_CAT_EDIT,name,color};}else{cats.push({id:"custom_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name,color});}jlNoteSaveCats(cats);jlNoteCatReset();jlNoteCatRender();};
+
  $("noteSearch").oninput=renderNotes;
  $("noteCategoryFilter").onclick=e=>{const b=e.target.closest("[data-note-filter]");if(b){JL_NOTE_FILTER=b.dataset.noteFilter;renderNotes();}};
  $("noteDateSort").onclick=()=>{S05_NOTE_DATE_DESC=!S05_NOTE_DATE_DESC;$("noteDateSort").textContent=S05_NOTE_DATE_DESC?"Plus récentes ↓":"Plus anciennes ↑";renderNotes();};
