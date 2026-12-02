@@ -2084,6 +2084,41 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-profile-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:9px;margin:0 0 12px}.jl-profile-tabs button{flex:1 1 110px;min-width:0;font-size:13px;padding:8px 10px}.jl-profile-content[hidden]{display:none!important}.jl-profile-heading{margin:0 0 10px;color:var(--accent)}.jl-profile-content{min-width:0}.jl-profile-content .jl-profit-panel{margin-top:0}.jl-profile-content[data-jl-profile-panel="history"]{max-width:100%}
 
 .jl-history-card{margin-bottom:12px}.jl-history-card h3{margin:0 0 8px}.jl-history-scroll{min-width:0;max-width:100%}.jl-history-scroll table{width:100%;min-width:0;table-layout:fixed;font-size:13px}.jl-history-scroll :is(th,td){min-width:0;padding:7px 4px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}.jl-history-scroll th:nth-child(1){width:11%}.jl-history-scroll th:nth-child(2){width:13%}.jl-history-scroll th:nth-child(3){width:16%}.jl-history-scroll th:nth-child(4){width:22%}.jl-history-scroll th:nth-child(5){width:14%}.jl-history-scroll th:nth-child(6){width:12%}.jl-history-scroll th:nth-child(7){width:12%}.jl-history-scroll :is(th,td):last-child:not([colspan]){text-align:center;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll button{min-width:0;max-width:100%;padding:5px 6px;font-size:12px;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll th{font-size:12px;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll td:nth-child(2){white-space:nowrap;font-size:12px}.jl-history-scroll .jl-history-total{white-space:nowrap;font-size:12px} #clientModal>.modal-panel{width:900px;max-width:95%} @media(max-width:600px){.jl-history-scroll th,.jl-history-scroll td:nth-child(2),.jl-history-scroll .jl-history-total{white-space:normal;overflow-wrap:anywhere}.jl-history-scroll :is(th,td):last-child:not([colspan]){white-space:normal;overflow-wrap:anywhere}.jl-history-scroll button{white-space:normal;overflow-wrap:anywhere;padding:4px 2px}}.jl-history-scroll .status-badge{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:4px}.jl-history-description{white-space:pre-line!important;overflow-wrap:anywhere}.jl-history-total{text-align:right;white-space:normal}.jl-history-invoice-paid td{color:#4caf50}.jl-history-invoice-partial td{color:#d6a900}.jl-history-invoice-unpaid td{color:#ef5350}.jl-history-invoice-paid td:nth-child(5),.jl-history-invoice-partial td:nth-child(5),.jl-history-invoice-unpaid td:nth-child(5){font-weight:700}
+
+/* Notes — interface compacte, responsive */
+#page-notes .jl-notes-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#page-notes .jl-notes-head :is(h2,h3){margin:0}
+#page-notes .jl-notes-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#page-notes .jl-notes-tools input{flex:1 1 220px;width:auto;margin:0;min-width:0}
+#page-notes .jl-notes-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#page-notes .jl-notes-filters button{font-size:13px;padding:6px 10px}
+#page-notes .jl-notes-filters button[aria-pressed="true"],#noteArchiveFilter[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#page-notes .jl-note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;align-items:start}
+#page-notes .jl-note-card{min-width:0;border:1px solid var(--border);border-left:3px solid var(--note-color);border-radius:8px;padding:10px 12px}
+#page-notes .jl-note-card[data-note-cat="urgent"]{--note-color:#ef5350}
+#page-notes .jl-note-card[data-note-cat="todo"]{--note-color:#d6a900}
+#page-notes .jl-note-card[data-note-cat="general"]{--note-color:#478bd0}
+#page-notes .jl-note-card-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#page-notes .jl-note-category{font-size:11px;font-weight:700;color:var(--note-color);text-transform:uppercase}
+#page-notes .jl-note-actions{display:flex;gap:4px;margin-left:auto}
+#page-notes .jl-note-actions button{width:30px;height:30px;min-height:0;padding:0;display:grid;place-items:center}
+#page-notes .jl-note-actions button[aria-pressed="true"]{color:var(--accent)}
+#page-notes .jl-note-title{font-size:15px;margin:7px 0 4px;overflow-wrap:anywhere}
+#page-notes .jl-note-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+#page-notes .jl-note-date{font-size:11px;color:var(--muted);margin-top:9px}
+#page-notes .jl-note-section{font-size:14px;margin:15px 0 8px;color:var(--muted)}
+#page-notes .jl-note-task{display:flex;align-items:flex-start;gap:8px;margin:5px 0;font-size:14px;overflow-wrap:anywhere}
+#page-notes .jl-note-task span{min-width:0;white-space:pre-wrap}
+#page-notes .jl-note-task input{margin:3px 0 0;flex:none}
+#page-notes .jl-note-task input:checked+span{text-decoration:line-through;color:var(--muted)}
+#page-notes .jl-notes-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+#page-notes .jl-note-dialog{width:min(540px,94vw);max-height:90vh;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px;overflow:auto}
+#page-notes .jl-note-dialog::backdrop{background:#0009}
+#page-notes .jl-note-dialog label{display:block;margin-top:10px}
+#page-notes .jl-note-options{display:flex;gap:18px;flex-wrap:wrap}
+#page-notes .jl-note-options label{display:flex;align-items:center;gap:7px}
+#page-notes .jl-note-options input{margin:0}
+#page-notes .jl-note-dialog textarea{resize:vertical}
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -3242,51 +3277,31 @@ window.jlShowSuccess=function(message){
       </div>
     </div>
 
-    <!-- NOTES -->
+<!-- NOTES -->
 <div class="page" id="page-notes">
-  <h2>Notes</h2>
-
-  <div class="card">
-    <h3>Ajouter une note</h3>
-
-    <label>Catégorie :</label>
-    <select id="noteCategory">
-      <option value="general">Général</option>
-      <option value="urgent">Urgent</option>
-      <option value="todo">À faire</option>
-    </select>
-
-    <label style="margin-top:10px;">Contenu :</label>
-    <textarea id="noteInput" placeholder="Écris ta note ici..." style="min-height:90px;"></textarea>
-
-    <button id="addNoteBtn" style="margin-top:8px;">Ajouter la note</button>
-  </div>
-
-  <div class="card">
-    <h3>Historique des notes</h3>
-
-    <div class="module-search-toolbar">
-      <input id="noteSearch" type="search" aria-label="Rechercher une note"
-        placeholder="🔎 Rechercher : contenu, catégorie, date..." />
-      <select id="noteCategoryFilter" aria-label="Filtrer les notes par catégorie">
-        <option value="">Toutes les catégories</option>
-        <option value="urgent">Urgent</option><option value="todo">À faire</option>
-        <option value="general">Général</option>
-      </select>
-      <button id="noteDateSort" type="button" class="ghost" aria-label="Inverser le tri des notes">Plus récentes ↓</button>
+  <div class="jl-notes-head"><h2>Notes</h2><button id="addNoteBtn" type="button">+ Nouvelle note</button></div>
+  <div class="card jl-notes-shell">
+    <div class="jl-notes-tools">
+      <input id="noteSearch" type="search" aria-label="Rechercher une note" placeholder="Rechercher une note…">
+      <button id="noteDateSort" type="button" class="ghost">Plus récentes ↓</button>
+      <button id="noteArchiveFilter" type="button" class="ghost" aria-pressed="false">Archives</button>
     </div>
+    <div id="noteCategoryFilter" class="jl-notes-filters" aria-label="Catégories"></div>
     <div id="noteResultCount" class="module-result-count" role="status" aria-live="polite"></div>
-
     <div id="notesList"></div>
-
-    <div style="text-align:right;margin-top:15px;">
-      <button id="exportNotesBtn" class="ghost">Exporter</button>
-      <button id="importNotesBtn" class="ghost">Importer</button>
-      <input type="file" id="importNotesFile" accept=".json" style="display:none;">
-    </div>
+    <div class="jl-notes-footer"><button id="exportNotesBtn" class="ghost">Exporter</button><button id="importNotesBtn" class="ghost">Importer</button><input type="file" id="importNotesFile" accept=".json" hidden></div>
   </div>
+  <dialog id="jlNoteDialog" class="jl-note-dialog">
+    <form id="jlNoteForm">
+      <div class="jl-notes-head"><h3 id="jlNoteDialogTitle">Nouvelle note</h3><button type="button" class="ghost" id="jlNoteClose" aria-label="Fermer">×</button></div>
+      <label>Titre (facultatif)<input id="jlNoteTitle" maxlength="120" placeholder="Titre de la note"></label>
+      <label>Catégorie</label><div id="jlNoteCategories" class="jl-notes-filters"></div>
+      <label id="jlNoteContentLabel" for="noteInput">Contenu</label><textarea id="noteInput" rows="5" placeholder="Écrire une note…"></textarea>
+      <div class="jl-note-options"><label><input type="checkbox" id="jlNoteChecklist"> Liste de tâches</label><label><input type="checkbox" id="jlNotePinned"> Épingler</label></div>
+      <div class="jl-notes-footer"><button type="button" class="ghost" id="jlNoteCancel">Annuler</button><button type="submit">Enregistrer</button></div>
+    </form>
+  </dialog>
 </div>
-
 
 <!-- LIENS RAPIDES -->
 <div class="page" id="page-links">
@@ -16980,9 +16995,10 @@ if ($("lastNotesBox")) {
     general:"#4da6ff"      // 🔵 Général
   };
 
-  const lastFiveNotes = [...(NOTES || [])]
+  const lastFiveNotes = (NOTES || []).filter(n=>!n.archived)
     .sort((a, b) => {
 
+      if(!!a.pinned!==!!b.pinned)return a.pinned?-1:1;
       const pa = NOTE_CATEGORY_PRIORITY[(a.category || "").toLowerCase()] || 99;
       const pb = NOTE_CATEGORY_PRIORITY[(b.category || "").toLowerCase()] || 99;
 
@@ -16990,7 +17006,7 @@ if ($("lastNotesBox")) {
       if (pa !== pb) return pa - pb;
 
       // 2️⃣ sinon → plus récente d'abord
-      return new Date(b.date) - new Date(a.date);
+      return Number(b.id)-Number(a.id);
     })
     .slice(0, 5);
 
@@ -17020,19 +17036,19 @@ if ($("lastNotesBox")) {
             border-radius:6px;
             cursor:pointer;
           "
-          onclick="openNoteFromDashboard('${n.id}')"
+          data-jl-dashboard-note="${escapeHTML(n.id)}"
         >
           <div style="font-weight:600;">
-            ${(n.title || "Note").slice(0, 40)}
+            ${escapeHTML(String(n.title || "Note").slice(0,40))}
           </div>
 
           <div class="muted" style="font-size:0.8rem; margin:2px 0;">
-            ${n.date || ""}
+            ${escapeHTML(n.date || "")}
           </div>
 
           ${preview ? `
             <div style="font-size:0.85rem; line-height:1.2;">
-              ${preview}${preview.length >= 100 ? "…" : ""}
+              ${escapeHTML(preview)}${preview.length >= 100 ? "…" : ""}
             </div>
           ` : ""}
         </div>
@@ -17043,6 +17059,7 @@ if ($("lastNotesBox")) {
   }
 
   $("lastNotesBox").innerHTML = html;
+  $("lastNotesBox").querySelectorAll("[data-jl-dashboard-note]").forEach(el=>el.onclick=()=>openNoteFromDashboard(el.dataset.jlDashboardNote));
 }
 
   
@@ -17451,7 +17468,8 @@ function renderMonthlyRevenueChart(){
   showPage("page-notes");
 
   setTimeout(() => {
-    const el = document.querySelector(`[data-note-id="${noteId}"]`);
+    JL_NOTE_ARCHIVES=false;JL_NOTE_FILTER="";$("noteSearch").value="";renderNotes();
+    const el = Array.from(document.querySelectorAll("#notesList [data-note-id]")).find(el=>el.dataset.noteId===String(noteId));
     if (el) el.scrollIntoView({ behavior:"smooth", block:"center" });
   }, 0);
 }
@@ -18712,264 +18730,121 @@ $("btnExportData")?.addEventListener("focus",updateJLBackupStatus);
 $("btnImportData")?.addEventListener("focus",updateJLBackupStatus);
 document.querySelector("#page-settings .jl-settings-backup:not(.jl-settings-options)")?.addEventListener("toggle",updateJLBackupStatus);
 
+
 /* ===================== NOTES ===================== */
-
 let NOTES = [];
-
-/* Charger */
-function loadNotes(){
-  NOTES = loadArrayFromStorage(STORAGE.notes);
-}
-
-
-/* Sauver */
-function saveNotes() {
-    localStorage.setItem(STORAGE.notes, JSON.stringify(NOTES));
-  scheduleCloudSync();
-}
-
-/* Ajouter note */
-function addNote(text, category) {
-    const now = new Date();
-    const stamp = now.toLocaleString("fr-CA");
-
-    NOTES.push({
-        id: Date.now(),
-        text,
-        category,
-        date: stamp
-    });
-
-    NOTES.sort((a, b) => b.id - a.id);
-    saveNotes();
-    renderNotes();
-    renderDashboard();
-}
-
-/* Modifier */
-function updateNote(id, newText) {
-    const n = NOTES.find(x => x.id === id);
-    if (!n) return;
-    n.text = newText;
-    saveNotes();
-    renderNotes();
-    renderDashboard();
-}
-
-/* Supprimer */
-function deleteNote(id) {
-    if (!confirm("Supprimer cette note ?")) return;
-    NOTES = NOTES.filter(n => n.id !== id);
-    saveNotes();
-    renderNotes();
-    renderDashboard();
-}
-
-/* S05-F06 : tri de date visuel, par categorie. */
 let S05_NOTE_DATE_DESC=true;
-/* Rendu Notes */
-function renderNotes() {
-    const wrap = $("notesList");
-    if (!wrap) return;
-
-    const search=$("noteSearch")?.value||"";
-    const category=$("noteCategoryFilter")?.value||"";
-    const filtered=NOTES.filter(n =>
-      (!category||n.category===category) &&
-      moduleMatchesSearch([n.text,n.category,n.date],search)
-    );
-    const counter=$("noteResultCount");
-    if(counter)counter.textContent=filtered.length+" note"+(filtered.length!==1?"s":"")+" affichée"+(filtered.length!==1?"s":"");
-
-  // TRI INTELLIGENT : Urgent → À faire → Général, puis date
-const priority = { urgent: 1, todo: 2, general: 3 };
-
-filtered.sort((a, b) => {
-    if (priority[a.category] !== priority[b.category]) {
-        return priority[a.category] - priority[b.category];
-    }
-    return S05_NOTE_DATE_DESC ? b.id - a.id : a.id - b.id; // ordre des dates dans chaque categorie
-});
-
-    if (filtered.length === 0) {
-        wrap.innerHTML = `<div class="muted">Aucune note correspondante.</div>`;
-        return;
-    }
-
-    let html = "";
-
-// GROUPES PAR CATÉGORIE
-const groups = {
-    urgent: filtered.filter(n => n.category === "urgent"),
-    todo: filtered.filter(n => n.category === "todo"),
-    general: filtered.filter(n => n.category === "general")
-};
-
-// Fonction pour générer un séparateur propre
-function categoryHeader(cat, count) {
-    const colors = {
-        urgent: "#c62828",
-        todo: "#f9a825",
-        general: "#1565c0"
-    };
-
-    const labels = {
-        urgent: "🚨 Urgent",
-        todo: "📝 À faire",
-        general: "📘 Général"
-    };
-
-    return `
-        <h3 style="
-            margin-top:20px;
-            color:${colors[cat]};
-            border-bottom:2px solid ${colors[cat]};
-            padding-bottom:4px;
-        ">
-            ${labels[cat]} (${count})
-        </h3>
-    `;
+let JL_NOTE_FILTER="", JL_NOTE_ARCHIVES=false, JL_NOTE_EDIT=null, JL_NOTE_CATEGORY="general";
+const JL_NOTE_CATEGORIES={urgent:"Urgent",todo:"À faire",general:"Général"};
+function jlNoteCat(n){return Object.hasOwn(JL_NOTE_CATEGORIES,n?.category)?n.category:"general";}
+function jlNoteTasks(n){return Array.isArray(n?.tasks)?n.tasks.filter(t=>t&&typeof t.text==="string"):null;}
+function loadNotes(){NOTES=loadArrayFromStorage(STORAGE.notes);}
+function saveNotes(){localStorage.setItem(STORAGE.notes,JSON.stringify(NOTES));scheduleCloudSync();}
+function jlNoteRefresh(){saveNotes();renderNotes();renderDashboard();}
+function jlNoteFind(id){return NOTES.find(n=>String(n.id)===String(id));}
+function jlNoteIcon(name){
+ const paths={pin:'<path d="M16 3l5 5-3 2-2 5-3 1-5-5 1-3 5-2zM9 15l-6 6"/>',edit:'<path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/>',archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',restore:'<path d="M3 11a9 9 0 1 1 3 7M3 4v7h7"/>',trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>'};
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
+}
+function jlNoteButton(action,label,icon,pressed){
+ return '<button type="button" class="ghost" data-note-action="'+action+'" title="'+label+'" aria-label="'+label+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+jlNoteIcon(icon)+'</button>';
+}
+function renderNotes(){
+ const wrap=$("notesList");if(!wrap)return;
+ const search=$("noteSearch")?.value||"";
+ const active=NOTES.filter(n=>!!n.archived===JL_NOTE_ARCHIVES);
+ const filters=$("noteCategoryFilter");
+ if(filters)filters.innerHTML=[["","Toutes"],...Object.entries(JL_NOTE_CATEGORIES)].map(([k,v])=>'<button type="button" class="ghost" data-note-filter="'+k+'" aria-pressed="'+(JL_NOTE_FILTER===k)+'">'+v+' ('+active.filter(n=>!k||jlNoteCat(n)===k).length+')</button>').join("");
+ const rows=active.filter(n=>(!JL_NOTE_FILTER||jlNoteCat(n)===JL_NOTE_FILTER)&&moduleMatchesSearch([n.title,n.text,n.date,JL_NOTE_CATEGORIES[jlNoteCat(n)],...(jlNoteTasks(n)||[]).map(t=>t.text)],search));
+ const priority={urgent:1,todo:2,general:3};
+ rows.sort((a,b)=>priority[jlNoteCat(a)]-priority[jlNoteCat(b)]||(S05_NOTE_DATE_DESC?Number(b.id)-Number(a.id):Number(a.id)-Number(b.id)));
+ $("noteResultCount").textContent=rows.length+" note"+(rows.length===1?"":"s");
+ $("noteArchiveFilter").setAttribute("aria-pressed",String(JL_NOTE_ARCHIVES));
+ $("noteArchiveFilter").textContent=JL_NOTE_ARCHIVES?"Notes actives":"Archives ("+NOTES.filter(n=>n.archived).length+")";
+ const card=n=>{
+  const cat=jlNoteCat(n),tasks=jlNoteTasks(n);
+  const content=tasks?tasks.map((t,i)=>'<label class="jl-note-task"><input type="checkbox" data-note-task="'+i+'" '+(t.done?'checked ':'')+(n.archived?'disabled ':'')+'aria-label="'+escapeHTML(t.text)+'"><span>'+escapeHTML(t.text)+'</span></label>').join(""):'<div class="jl-note-text">'+escapeHTML(n.text)+'</div>';
+  return '<article class="jl-note-card" data-note-id="'+escapeHTML(n.id)+'" data-note-cat="'+cat+'"><div class="jl-note-card-head"><span class="jl-note-category">'+JL_NOTE_CATEGORIES[cat]+'</span><div class="jl-note-actions">'+(n.archived?jlNoteButton("restore","Restaurer","restore"):jlNoteButton("pin",n.pinned?"Désépingler":"Épingler","pin",!!n.pinned)+jlNoteButton("edit","Modifier","edit")+jlNoteButton("archive","Archiver","archive"))+jlNoteButton("delete","Supprimer","trash")+'</div></div>'+(n.title?'<h3 class="jl-note-title">'+escapeHTML(n.title)+'</h3>':'')+content+'<div class="jl-note-date">'+escapeHTML(n.date)+(tasks?' · '+tasks.filter(t=>t.done).length+'/'+tasks.length+' terminées':'')+'</div></article>';
+ };
+ const pinned=rows.filter(n=>n.pinned&&!JL_NOTE_ARCHIVES),other=rows.filter(n=>!n.pinned||JL_NOTE_ARCHIVES);
+ wrap.innerHTML=rows.length?(pinned.length?'<h3 class="jl-note-section">Notes épinglées</h3><div class="jl-note-grid">'+pinned.map(card).join("")+'</div>':'')+(other.length?'<h3 class="jl-note-section">'+(JL_NOTE_ARCHIVES?'Notes archivées':pinned.length?'Autres notes':'Notes actives')+'</h3><div class="jl-note-grid">'+other.map(card).join("")+'</div>':''):'<p class="muted">Aucune note correspondante.</p>';
+}
+function jlNoteRenderCategories(){
+ $("jlNoteCategories").innerHTML=Object.entries(JL_NOTE_CATEGORIES).map(([k,v])=>'<button type="button" class="ghost" data-note-cat-choice="'+k+'" aria-pressed="'+(JL_NOTE_CATEGORY===k)+'">'+v+'</button>').join("");
+}
+function jlNoteOpen(id=null){
+ const n=id==null?null:jlNoteFind(id);if(id!=null&&!n)return;
+ JL_NOTE_EDIT=n?n.id:null;JL_NOTE_CATEGORY=jlNoteCat(n);
+ $("jlNoteDialogTitle").textContent=n?"Modifier la note":"Nouvelle note";
+ $("jlNoteTitle").value=n?.title||"";
+ const tasks=jlNoteTasks(n);
+ $("noteInput").value=tasks?tasks.map(t=>t.text).join("\n"):n?.text||"";
+ $("jlNoteChecklist").checked=!!tasks;$("jlNotePinned").checked=!!n?.pinned;
+ jlNoteRenderCategories();jlNoteMode();$("jlNoteDialog").showModal();
+}
+function jlNoteMode(){
+ const on=$("jlNoteChecklist").checked;
+ $("jlNoteContentLabel").textContent=on?"Tâches (une par ligne)":"Contenu";
+ $("noteInput").placeholder=on?"Une tâche par ligne…":"Écrire une note…";
+}
+function jlNoteSubmit(){
+ const title=$("jlNoteTitle").value.trim(),text=$("noteInput").value.trim();
+ if(!text){$("noteInput").focus();return;}
+ const old=JL_NOTE_EDIT==null?null:jlNoteFind(JL_NOTE_EDIT);
+ if(JL_NOTE_EDIT!=null&&!old){alert("Cette note n’existe plus.");return;}
+ const entry=old||{id:Math.max(Date.now(),...NOTES.map(n=>Number(n.id)||0).map(x=>x+1)),date:new Date().toLocaleString("fr-CA")};
+ const prev=jlNoteTasks(old)||[];
+ entry.title=title;entry.text=text;entry.category=JL_NOTE_CATEGORY;entry.pinned=$("jlNotePinned").checked;
+ if($("jlNoteChecklist").checked){
+  const remaining=prev.slice();
+  entry.tasks=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(t=>{const i=remaining.findIndex(x=>x.text===t);return {text:t,done:i<0?false:!!remaining.splice(i,1)[0].done};});
+  entry.text=entry.tasks.map(t=>t.text).join("\n");
+ }else delete entry.tasks;
+ if(!old)NOTES.push(entry);
+ $("jlNoteDialog").close();JL_NOTE_ARCHIVES=false;JL_NOTE_FILTER="";$("noteSearch").value="";jlNoteRefresh();
+}
+function exportNotes(){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(NOTES,null,2)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="notes_export.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importNotes(evt){
+ const file=evt.target.files[0];evt.target.value="";if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data)||data.some(n=>!n||!Number.isSafeInteger(n.id)||typeof n.text!=="string"||typeof n.date!=="string"||!Object.hasOwn(JL_NOTE_CATEGORIES,n.category)||(n.title!=null&&typeof n.title!=="string")||(n.tasks!=null&&(!Array.isArray(n.tasks)||n.tasks.some(t=>!t||typeof t.text!=="string"||typeof t.done!=="boolean")))||(n.pinned!=null&&typeof n.pinned!=="boolean")||(n.archived!=null&&typeof n.archived!=="boolean"))||new Set(data.map(n=>n.id)).size!==data.length)throw Error("Format invalide");
+  const ids=new Set(NOTES.map(n=>String(n.id))),added=data.filter(n=>!ids.has(String(n.id)));
+  if(!added.length){alert("Aucune nouvelle note à importer.");return;}
+  if(!confirm("Ajouter "+added.length+" note(s) sans remplacer les notes existantes ?"))return;
+  NOTES.push(...added);jlNoteRefresh();
+ }catch(e){alert("Erreur : fichier de notes invalide.");}
+}
+function initNotesModule(){
+ loadNotes();renderNotes();
+ $("addNoteBtn").onclick=()=>jlNoteOpen();
+ $("noteSearch").oninput=renderNotes;
+ $("noteCategoryFilter").onclick=e=>{const b=e.target.closest("[data-note-filter]");if(b){JL_NOTE_FILTER=b.dataset.noteFilter;renderNotes();}};
+ $("noteDateSort").onclick=()=>{S05_NOTE_DATE_DESC=!S05_NOTE_DATE_DESC;$("noteDateSort").textContent=S05_NOTE_DATE_DESC?"Plus récentes ↓":"Plus anciennes ↑";renderNotes();};
+ $("noteArchiveFilter").onclick=()=>{JL_NOTE_ARCHIVES=!JL_NOTE_ARCHIVES;JL_NOTE_FILTER="";renderNotes();};
+ $("jlNoteCategories").onclick=e=>{const b=e.target.closest("[data-note-cat-choice]");if(b){JL_NOTE_CATEGORY=b.dataset.noteCatChoice;jlNoteRenderCategories();}};
+ $("jlNoteChecklist").onchange=jlNoteMode;
+ $("jlNoteClose").onclick=$("jlNoteCancel").onclick=()=>$("jlNoteDialog").close();
+ $("jlNoteForm").onsubmit=e=>{e.preventDefault();jlNoteSubmit();};
+ $("notesList").onclick=e=>{
+  const b=e.target.closest("[data-note-action]"),n=b&&jlNoteFind(b.closest("[data-note-id]")?.dataset.noteId);if(!n)return;
+  switch(b.dataset.noteAction){
+   case "edit":jlNoteOpen(n.id);return;
+   case "pin":n.pinned=!n.pinned;break;
+   case "archive":n.archived=true;break;
+   case "restore":n.archived=false;break;
+   case "delete":if(!confirm("Supprimer définitivement cette note ?"))return;NOTES=NOTES.filter(x=>x!==n);break;
+   default:return;
+  }jlNoteRefresh();
+ };
+ $("notesList").onchange=e=>{const b=e.target.closest("[data-note-task]"),n=b&&jlNoteFind(b.closest("[data-note-id]")?.dataset.noteId);if(n&&!n.archived&&n.tasks?.[Number(b.dataset.noteTask)]){n.tasks[Number(b.dataset.noteTask)].done=b.checked;jlNoteRefresh();}};
+ $("exportNotesBtn").onclick=exportNotes;$("importNotesBtn").onclick=()=>$("importNotesFile").click();$("importNotesFile").onchange=importNotes;
 }
 
-// Construction du HTML groupé
-["urgent", "todo", "general"].forEach(cat => {
-    if (groups[cat].length === 0) return;
-
-    html += categoryHeader(cat, groups[cat].length);
-
-    groups[cat].forEach(n => {
-        html += `
-            <div style="border:1px solid var(--border);padding:10px;border-radius:8px;margin-bottom:8px;">
-                
-                <div style="font-size:0.8rem;color:var(--muted); display:flex; align-items:center; gap:10px;">
-                    <span style="font-size:0.8rem;">${n.date}</span>
-
-                    <span style="
-                        padding:3px 8px;
-                        border-radius:6px;
-                        font-size:0.9rem;
-                        font-weight:700;
-                        color:white;
-                        background:${n.category === 'urgent' 
-                            ? '#c62828' 
-                            : n.category === 'todo' 
-                              ? '#f9a825' 
-                              : '#1565c0'};
-                    ">
-                        ${n.category === 'urgent'
-                            ? '🚨 Urgent'
-                            : n.category === 'todo'
-                                ? '📝 À faire'
-                                : '📘 Général'}
-                    </span>
-                </div>
-
-                <div id="noteText_${n.id}" style="margin-top:6px;">
-                    ${n.text.replace(/\n/g,'<br>')}
-                </div>
-
-                <div style="margin-top:8px; display:flex;gap:10px;">
-                    <button class="ghost jl-edit-icon" title="Modifier" aria-label="Modifier" onclick="editNote(${n.id})"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/></svg></button>
-                    <button class="ghost" onclick="deleteNote(${n.id})">🗑️ Supprimer</button>
-                </div>
-            </div>
-        `;
-    });
-});
-
-wrap.innerHTML = html;
-}
-
-/* Mode édition */
-function editNote(id) {
-    const n = NOTES.find(x => x.id === id);
-    if (!n) return;
-
-    const container = $("noteText_" + id);
-
-    container.innerHTML = `
-        <textarea id="editNoteInput_${id}" style="width:100%;min-height:80px;">${n.text}</textarea>
-        <button class="ghost" onclick="saveEdit(${id})" style="margin-top:6px;">💾 Sauver</button>
-    `;
-}
-
-function saveEdit(id) {
-    const field = $("editNoteInput_" + id);
-    if (!field) return;
-
-    updateNote(id, field.value);
-}
-
-/* Export */
-function exportNotes() {
-    const blob = new Blob([JSON.stringify(NOTES, null, 2)], {type:"application/json"});
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "notes_export.json";
-    a.click();
-}
-
-/* Import */
-function importNotes(evt) {
-    const file = evt.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = e => {
-        try {
-            const data = JSON.parse(e.target.result);
-            if (!Array.isArray(data)) throw "Format invalide";
-
-            NOTES = data;
-            saveNotes();
-            renderNotes();
-            alert("Import complété !");
-        } catch (err) {
-            alert("Erreur : fichier invalide.");
-        }
-    };
-
-    reader.readAsText(file);
-}
-
-/* Initialisation */
-function initNotesModule() {
-    loadNotes();
-    renderNotes();
-
-    if ($("addNoteBtn")) {
-        $("addNoteBtn").onclick = () => {
-            const text = $("noteInput").value.trim();
-            const cat = $("noteCategory").value;
-            if (!text) return alert("Entrez une note.");
-            addNote(text, cat);
-            $("noteInput").value = "";
-        };
-    }
-
-    if ($("noteSearch")) $("noteSearch").oninput = renderNotes;
-    if ($("noteCategoryFilter")) $("noteCategoryFilter").onchange = renderNotes;
-    if ($("noteDateSort")) $("noteDateSort").onclick=()=>{
-      S05_NOTE_DATE_DESC=!S05_NOTE_DATE_DESC;
-      $("noteDateSort").textContent=S05_NOTE_DATE_DESC?"Plus récentes ↓":"Plus anciennes ↑";
-      renderNotes();
-    };
-
-    if ($("exportNotesBtn")) $("exportNotesBtn").onclick = exportNotes;
-
-    if ($("importNotesBtn")) {
-        $("importNotesBtn").onclick = () => $("importNotesFile").click();
-    }
-
-    if ($("importNotesFile")) {
-        $("importNotesFile").onchange = importNotes;
-    }
-}
-
-
-  /* ===================== LIENS RAPIDES ===================== */
+/* ===================== LIENS RAPIDES ===================== */
 
 let LINKS = [];
 
