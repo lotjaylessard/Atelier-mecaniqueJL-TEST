@@ -293,8 +293,14 @@
         if(error)throw error;
         notice("Si ce courriel correspond à un compte, tu recevras un lien pour changer ton mot de passe. Vérifie aussi les indésirables.",true);
       }catch(error){
-        // Message uniforme : ne pas divulguer l'existence d'un compte.
-        notice("Demande non confirmée. Réessaie dans quelques minutes ou contacte l'administrateur.");
+        // Distinguer les limites de fréquence sans révéler l'existence d'un compte.
+        if(error?.code==="over_email_send_rate_limit"){
+          notice("Limite d’envoi de courriels atteinte. Réessaie dans 1 heure.");
+        }else if(error?.code==="over_request_rate_limit"||Number(error?.status)===429){
+          notice("Limite d’essais atteinte. Réessaie dans quelques minutes. Si le blocage persiste, attends 1 heure.");
+        }else{
+          notice("Demande non confirmée. Réessaie dans quelques minutes ou contacte l'administrateur.");
+        }
       }finally{busy=false;byId("sendRecovery").disabled=false;}
     });
     byId("showResetPassword").addEventListener("change",event=>{for(const id of ["newPassword","confirmPassword"])byId(id).type=event.target.checked?"text":"password";});
