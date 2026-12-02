@@ -16,6 +16,10 @@ function jlCalendarOpenDay(){} function jlCalendarNotesFor(){return []} function
 function jlCalendarFamilyWallFor(){return []} function jlCalendarMicrosoftFor(){return []} function jlCalendarGoogleFor(){return []}
 const jlScheduleVisibility={work:true,note:true,workshop:true,private:true};
 function jlQuoteCompleted(q){return q.id==='q2'}
+function jlStandaloneBookings(){return []}
+function jlFutureContext(){return true}
+function jlQuoteLinkedWorkOrder(){return null}
+function $(id){return document.getElementById(id)}
 function jlScheduleMonthStart(){return new Date(2026,10,1)}
 function jlScheduleISO(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function jlScheduleJobsFor(d){return jlScheduleQuotes.filter(q=>q.content.appointment.date===d)}

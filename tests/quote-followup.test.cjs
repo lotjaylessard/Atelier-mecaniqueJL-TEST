@@ -10,7 +10,7 @@ test('recent follow-up resets age',()=>{const f=ctx.follow(q('sent',{sentAt:'202
 test('approved and other statuses never due',()=>{for(const status of ['draft','converted','declined','expired'])assert.equal(ctx.follow(q(status,{sentAt:'2026-11-20'}),now).due,false);assert.equal(ctx.follow(q('sent',{sentAt:'2026-11-20',approvalConfirmedAt:'yes'}),now).due,false)});
 test('legacy unknown date not fabricated',()=>{assert.equal(ctx.follow(q('sent',{}),now).days,null)});
 test('old follow-up before resend ignored',()=>{const f=ctx.follow(q('sent',{sentAt:'2026-11-29',lastFollowupAt:'2026-11-20'}),now);assert.equal(f.last,null);assert.equal(f.due,false)});
-test('follow-up uses guarded workflow and stays internal',()=>{assert.ok(html.includes('saveQuoteWorkflowChanges({lastFollowupAt:new Date().toISOString()})'));assert.ok(html.includes('.s08-client-mode #jlQuoteFollowupPanel{display:none!important}'));assert.ok(html.includes('@media print{#jlQuoteFollowupPanel{display:none!important}}'));});
+test('follow-up uses guarded workflow and stays internal',()=>{assert.ok(html.includes('saveQuoteWorkflowChanges({lastFollowupAt:new Date().toISOString()})'));assert.ok(html.includes('.s08-client-mode #jlQuoteFollowupPanel{display:none!important}'));assert.match(html,/@media print\{#jlQuoteFollowupPanel(?:,#[\w-]+)*\{display:none!important\}\}/);});
 
 test('print clone explicitly removes internal follow-up before serialization',()=>{
  const start=html.indexOf('get("s08ViewPrint")?.addEventListener("click"');
