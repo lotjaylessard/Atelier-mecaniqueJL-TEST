@@ -2877,6 +2877,7 @@ window.jlShowSuccess=function(message){
           <button id="btnAddClient" type="button">➕ Ajouter client</button>
           <input id="clientSearch" type="search" aria-label="Rechercher un client" placeholder="🔎 Rechercher : nom, téléphone, courriel, adresse, véhicule, VIN, plaque..." />
         </div>
+        <div style="margin:8px 0"><label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;width:auto;flex:0 0 auto;cursor:pointer"><input type="checkbox" id="jlClientProfitToggle" style="appearance:auto;width:15px!important;min-width:15px!important;height:15px;margin:0;accent-color:var(--accent)" onchange="renderClientsTable()"> Afficher la rentabilité</label></div>
         <div id="clientResultCount" class="module-result-count" role="status" aria-live="polite"></div>
         <table id="clientsTable">
           <thead>
@@ -2886,8 +2887,11 @@ window.jlShowSuccess=function(message){
               <th data-module-sort="email" aria-sort="none"><button type="button" class="module-sort-button" onclick="setClientSort('email')">Courriel <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th data-module-sort="address" aria-sort="none"><button type="button" class="module-sort-button" onclick="setClientSort('address')">Adresse <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th data-module-sort="vehicles" aria-sort="none"><button type="button" class="module-sort-button" onclick="setClientSort('vehicles')">Véhicules <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
-            </tr>
-          </thead>
+            
+<th data-jl-profit-column style="display:none;text-align:right" data-module-sort="sales" aria-sort="none"><button type="button" class="module-sort-button" onclick="setClientSort('sales')">Ventes <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
+<th data-jl-profit-column style="display:none;text-align:right" data-module-sort="profit" aria-sort="none"><button type="button" class="module-sort-button" onclick="setClientSort('profit')">Profit brut <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
+</tr>
+</thead>
           <tbody></tbody>
         </table>
       </div>
@@ -2902,10 +2906,11 @@ window.jlShowSuccess=function(message){
           <input id="vehicleSearch" type="search" aria-label="Rechercher un véhicule" placeholder="🔎 Rechercher dans toutes les caractéristiques du véhicule..." />
           <label style="display:inline-flex;flex:0 0 auto;width:auto;align-items:center;gap:7px;white-space:nowrap;font-size:13px;cursor:pointer"><input id="jlFutureFilter" type="checkbox" style="appearance:auto;width:15px!important;min-width:15px!important;max-width:15px!important;height:15px!important;flex:0 0 15px;margin:0;padding:0;accent-color:var(--accent)" onchange="renderVehiclesPage()"> Avec suivis</label>
         </div>
+        <div style="margin:8px 0"><label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;width:auto;flex:0 0 auto;cursor:pointer"><input type="checkbox" id="jlVehicleProfitToggle" style="appearance:auto;width:15px!important;min-width:15px!important;height:15px;margin:0;accent-color:var(--accent)" onchange="renderVehiclesPage()"> Afficher la rentabilité</label></div>
         <div id="vehicleResultCount" class="module-result-count" role="status" aria-live="polite"></div>
         <div class="s07-vehicle-scroll" role="region" aria-label="Tableau des véhicules, défilement horizontal" tabindex="0" style="overflow-x:auto;max-width:100%;border-radius:6px;">
           <table id="vehiclesTable" style="width:100%;min-width:0;table-layout:fixed;">
-            <colgroup><col style="width:19%"><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:12%"><col style="width:11%"><col style="width:8%"><col style="width:11%"><col style="width:8%"></colgroup>
+            <colgroup><col style="width:19%"><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:12%"><col style="width:11%"><col style="width:8%"><col style="width:11%"><col data-jl-profit-column style="display:none;width:110px"><col data-jl-profit-column style="display:none;width:110px"><col style="width:8%"></colgroup>
             <thead><tr>
               <th data-module-sort="client" aria-sort="none" class="s07-sticky-col-1"><button type="button" class="module-sort-button" data-vehicle-sort="client">Client <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th data-module-sort="vin" aria-sort="none" class="s07-sticky-col-2"><button type="button" class="module-sort-button" data-vehicle-sort="vin">VIN / NIV <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
@@ -2915,6 +2920,8 @@ window.jlShowSuccess=function(message){
               <th data-module-sort="trim" aria-sort="none"><button type="button" class="module-sort-button" data-vehicle-sort="trim">Sous-modèle <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th data-module-sort="km" aria-sort="none"><button type="button" class="module-sort-button" data-vehicle-sort="km">KM <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th data-module-sort="plate" aria-sort="none"><button type="button" class="module-sort-button" data-vehicle-sort="plate">Plaque <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
+              <th data-jl-profit-column style="display:none;text-align:right" data-module-sort="sales" aria-sort="none"><button type="button" class="module-sort-button" data-vehicle-sort="sales">Ventes <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
+<th data-jl-profit-column style="display:none;text-align:right" data-module-sort="profit" aria-sort="none"><button type="button" class="module-sort-button" data-vehicle-sort="profit">Profit brut <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
               <th>Fiche</th>
             </tr></thead>
             <tbody></tbody>
@@ -12623,7 +12630,48 @@ if (btnNewClient) {
 })();
 
 /* S05-F04 : recherche et tri en lecture seule des vehicules. */
+function jlProfitIndex(){
+  const clients=new Map(),vehicles=new Map(),id=v=>v==null?"":String(v),key=(c,v)=>JSON.stringify([id(c),id(v)]);
+  const blank=()=>({sales:0,profit:0,count:0,unknownSales:0,unknownProfit:0});
+  const norm=v=>String(v||"").trim().toLocaleLowerCase("fr-CA");
+  const number=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+  const add=(map,k,sales,profit)=>{if(!map.has(k))map.set(k,blank());const r=map.get(k);r.count++;if(sales===null)r.unknownSales++;else r.sales+=sales;if(profit===null)r.unknownProfit++;else r.profit+=profit;};
+  const woByNumber=new Map();for(const w of WORKORDERS){const n=id(w.number);if(!n)continue;if(woByNumber.has(n))woByNumber.set(n,null);else woByNumber.set(n,w);}
+  for(const inv of INVOICES){
+    if(String(inv.status||"").toLowerCase()!=="paid"||!monthlyInvoiceSettlementDate(inv))continue;
+    const wo=woByNumber.get(id(inv.workOrderNumber||inv.referenceWO));
+    const cid=id(inv.customerId||wo?.clientId);
+    if(inv.customerId&&wo?.clientId&&id(inv.customerId)!==id(wo.clientId))continue;
+    const matches=cid?CLIENTS.filter(c=>id(c.id)===cid):CLIENTS.filter(c=>norm(c.name)&&norm(c.name)===norm(inv.customer||wo?.clientName));
+    if(matches.length!==1)continue;const c=matches[0];
+    const total=number(inv.total),gst=number(inv.gst),qst=number(inv.qst);
+    const sales=total!==null&&gst!==null&&qst!==null&&gst>=0&&qst>=0?total-gst-qst:null;
+    const parts=Array.isArray(wo?.parts)?wo.parts:null;
+    const cost=parts&&parts.every(p=>number(p.qty)!==null&&number(p.cost)!==null)?parts.reduce((n,p)=>n+Number(p.qty)*Number(p.cost),0):null;
+    const profit=sales!==null&&cost!==null?sales-cost+jlTipAmount(inv):null;
+    add(clients,id(c.id),sales,profit);
+    const vid=id(inv.vehicleId||wo?.vehicleId);
+    if(inv.vehicleId&&wo?.vehicleId&&id(inv.vehicleId)!==id(wo.vehicleId))continue;
+    const list=Array.isArray(c.vehicles)?c.vehicles:[];
+    const label=norm(inv.vehicle||wo?.vehicleLabel);
+    const vm=vid?list.filter(v=>id(v.id)===vid):list.filter(v=>label&&norm([v.year,v.make,v.model].filter(Boolean).join(" "))===label);
+    if(vm.length===1)add(vehicles,key(c.id,vm[0].id),sales,profit);
+  }
+  const result=r=>{r=r||blank();return {...r,sales:r.unknownSales?null:r.sales,profit:r.unknownProfit?null:r.profit};};
+  return {client:c=>result(clients.get(id(c))),vehicle:(c,v)=>result(vehicles.get(key(c,v)))};
+}
+function jlProfitCell(tr,value,isProfit=false){
+  const td=document.createElement("td");td.textContent=value===null?"—":money(value)+" $";
+  td.style.cssText="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums";
+  if(isProfit&&value!==null&&value!==0)td.style.color=value>0?"#4CAF50":"#ff4d4d";
+  if(value===null)td.title="Montant historique incomplet ou coûtant non vérifiable";
+  tr.append(td);
+}
+function jlProfitVisibility(table,visible){
+  table.querySelectorAll("[data-jl-profit-column]").forEach(el=>el.style.display=visible?"":"none");
+}
 function vehicleSortValue(v,key){
+  if(key==='sales'||key==='profit')return v.finance?.[key]??null;
   if(key==="year") return Number(v.year) || 0;
   if(key==="km"){
     const n=Number(String(v.km??"").replace(/[\s\u00a0]/g,"").replace(",","."));
@@ -12654,10 +12702,13 @@ function renderVehiclesPage(){
   const table=$("vehiclesTable"),tbody=table?.querySelector("tbody");
   if(!tbody)return;
   const query=$("vehicleSearch")?.value||"";
+  const showFinance=!!$("jlVehicleProfitToggle")?.checked;const financial=showFinance?jlProfitIndex():null;
+  if(!showFinance&&["sales","profit"].includes(VEHICLES_SORT.key)){VEHICLES_SORT.key="client";VEHICLES_SORT.dir=1;}
+  jlProfitVisibility(table,showFinance);table.style.minWidth=showFinance?"1150px":"0";
   const vehicles=[];
   CLIENTS.forEach(c=>{
     (Array.isArray(c.vehicles)?c.vehicles:[]).forEach(v=>vehicles.push({
-      clientId:c.id,vehicleId:v.id,
+      clientId:c.id,vehicleId:v.id,finance:financial?.vehicle(c.id,v.id),
       client:c.lastName||c.firstName
         ? `${c.lastName||""}${c.firstName?", "+c.firstName:""}`.replace(/^, /,"")
         : (c.name||""),
@@ -12680,7 +12731,7 @@ function renderVehiclesPage(){
   if(count)count.textContent=sorted.length+" véhicule"+(sorted.length!==1?"s":"")+" au total";
   tbody.innerHTML="";
   if(!sorted.length){
-    tbody.innerHTML='<tr><td colspan="9" class="muted" style="text-align:center;padding:20px;">Aucun véhicule ne correspond à la recherche.</td></tr>';
+    tbody.innerHTML='<tr><td colspan="'+(showFinance?11:9)+'" class="muted" style="text-align:center;padding:20px;">Aucun véhicule ne correspond à la recherche.</td></tr>';
     return;
   }
   sorted.forEach(v=>{
@@ -12713,6 +12764,7 @@ function renderVehiclesPage(){
       td.style.whiteSpace="nowrap";
       tr.appendChild(td);
     }
+    if(showFinance){jlProfitCell(tr,v.finance.sales);jlProfitCell(tr,v.finance.profit,true);}
     const actions=document.createElement("td"),btn=document.createElement("button");
     btn.type="button";btn.className="ghost";btn.textContent="Fiche";
     btn.onclick=()=>openVehicleModal(v.clientId,v.vehicleId);
@@ -12829,7 +12881,7 @@ function bindVehicleSort(){
     btn.onclick=()=>{
       const key=btn.dataset.vehicleSort;
       if(!["client","year","make","model","trim","engine","drivetrain","km",
-        "color","transmission","fuel","tireSize","plate","vin"].includes(key))return;
+        "color","transmission","fuel","tireSize","plate","vin","sales","profit"].includes(key))return;
       if(VEHICLES_SORT.key===key)VEHICLES_SORT.dir*=-1;
       else{VEHICLES_SORT.key=key;VEHICLES_SORT.dir=1;}
       renderVehiclesPage();
@@ -12840,7 +12892,7 @@ function bindVehicleSort(){
 /* S05-F03 : recherche et tri des clients avec composants communs */
 let CLIENT_SORT_KEY = "name";
 let CLIENT_SORT_DIRECTION = "asc";
-const CLIENT_SORT_KEYS = ["name", "phone", "email", "address", "vehicles"];
+const CLIENT_SORT_KEYS = ["name", "phone", "email", "address", "vehicles","sales","profit"];
 
 function clientDisplayName(c){
   return c.lastName || c.firstName
@@ -12880,14 +12932,17 @@ function renderClientsTable(){
   if(!tbody) return;
   const query = $("clientSearch")?.value || "";
   const filtered = CLIENTS.filter(c => moduleMatchesSearch(clientSearchFields(c), query));
-  const sorted = moduleSortRows(filtered, CLIENT_SORT_KEY, CLIENT_SORT_DIRECTION, clientSortValue);
+  const showFinance=!!$("jlClientProfitToggle")?.checked;const financial=showFinance?jlProfitIndex():null;
+  if(!showFinance&&["sales","profit"].includes(CLIENT_SORT_KEY)){CLIENT_SORT_KEY="name";CLIENT_SORT_DIRECTION="asc";}
+  jlProfitVisibility(table,showFinance);
+  const sorted = moduleSortRows(filtered, CLIENT_SORT_KEY, CLIENT_SORT_DIRECTION,(c,k)=>["sales","profit"].includes(k)?financial.client(c.id)[k]:clientSortValue(c,k));
   moduleRenderSortHeaders(table, CLIENT_SORT_KEY, CLIENT_SORT_DIRECTION);
   const counter = $("clientResultCount");
   if(counter) counter.textContent = sorted.length + " client" + (sorted.length !== 1 ? "s" : "") + " affiché" + (sorted.length !== 1 ? "s" : "");
 
   tbody.innerHTML = "";
   if(!sorted.length){
-    tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:20px;">Aucun client ne correspond à la recherche.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="'+(showFinance?7:5)+'" class="muted" style="text-align:center;padding:20px;">Aucun client ne correspond à la recherche.</td></tr>';
   }
   sorted.forEach(c => {
     const tr = document.createElement("tr");
@@ -12902,6 +12957,7 @@ function renderClientsTable(){
       td.textContent = String(value);
       tr.appendChild(td);
     }
+    if(showFinance){const f=financial.client(c.id);jlProfitCell(tr,f.sales);jlProfitCell(tr,f.profit,true);}
     nameCell.addEventListener("click", () => openClientModal(c.id));
     tbody.appendChild(tr);
   });
