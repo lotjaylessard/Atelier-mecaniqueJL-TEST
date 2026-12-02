@@ -2064,6 +2064,9 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-appointment-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .jl-appointment-inputs label{display:flex;flex-direction:column;gap:5px}
 .jl-appointment-inputs input{width:100%;min-width:0;box-sizing:border-box}
+.jl-appointment-date-picker{display:flex;align-items:stretch;gap:5px;min-width:0}
+.jl-appointment-date-picker input{flex:1;min-width:0}
+.jl-appointment-date-picker button{flex:0 0 auto;width:auto;margin:0;padding:0 9px;line-height:1;font-size:15px}
 .jl-appointment-actions,.jl-appointment-row-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .jl-appointment-row-actions{margin-top:7px}
 #jlAppointmentConflict:not([hidden]){border:1px solid #d97706;background:rgba(217,119,6,.12);color:var(--text,#fff);padding:9px;border-radius:6px;font-weight:600;margin:8px 0}
@@ -15433,7 +15436,7 @@ function jlAppointmentDialog(){
  panel.innerHTML=`<div class="jl-appointment-head"><h3 id="jlAppointmentTitle">Modifier le rendez-vous</h3><button type="button" class="ghost" id="jlAppointmentClose">Fermer</button></div>
  <p id="jlAppointmentQuote" class="muted"></p>
  <div class="jl-appointment-inputs">
-  <label>Date<input id="jlAppointmentDate" type="date"></label>
+  <label for="jlAppointmentDate">Date<div class="jl-appointment-date-picker"><input id="jlAppointmentDate" type="date" aria-label="Date du rendez-vous, ouvrir le calendrier"><button type="button" class="ghost" id="jlAppointmentDatePicker" aria-label="Ouvrir le calendrier" title="Ouvrir le calendrier">📅</button></div></label>
   <label>Heure<input id="jlAppointmentTime" type="time" step="900"></label>
   <label>Durée (minutes)<input id="jlAppointmentDuration" type="number" min="15" max="1440" step="15"></label>
  </div>
@@ -15451,6 +15454,10 @@ function jlAppointmentDialog(){
  box.querySelector("#jlAppointmentViewQuote").addEventListener("click",()=>{
   if(jlAppointmentBusy)return;const id=box.dataset.quoteId;close();if(id){if(id.startsWith('wo:'))openWorkOrderFromDashboard(id.slice(3));else jlDashboardOpenQuote(id);}
  });
+ const dateInput=box.querySelector("#jlAppointmentDate");
+ const openDatePicker=()=>{if(typeof dateInput.showPicker==="function"){try{dateInput.showPicker();return;}catch(_error){/* Native fallback */}}dateInput.focus();};
+ dateInput.addEventListener("click",openDatePicker);
+ box.querySelector("#jlAppointmentDatePicker").addEventListener("click",event=>{event.preventDefault();openDatePicker();});
  for(const id of ["jlAppointmentDate","jlAppointmentTime","jlAppointmentDuration"]){box.querySelector("#"+id).addEventListener("change",()=>void jlAppointmentCheckConflicts(box));}
  box.querySelector("#jlAppointmentSave").addEventListener("click",()=>void jlAppointmentPersist(false));
  box.querySelector("#jlAppointmentCancel").addEventListener("click",()=>void jlAppointmentPersist(true));
