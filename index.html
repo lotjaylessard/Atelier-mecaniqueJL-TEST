@@ -2119,6 +2119,9 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #page-notes .jl-note-options label{display:flex;align-items:center;gap:7px}
 #page-notes .jl-note-options input{margin:0}
 #page-notes .jl-note-dialog textarea{resize:vertical}
+#page-notes #jlNoteDue{cursor:pointer;color-scheme:dark}
+html[data-jl-theme="light"] #page-notes #jlNoteDue{color-scheme:light}
+#page-notes #jlNoteDue::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}
 
 #page-notes #notesList[data-view="list"] .jl-note-grid{grid-template-columns:minmax(0,1fr)}
 #page-notes .jl-note-due,.jl-dashboard-note-due{font-size:12px;margin-top:5px;color:var(--muted);font-weight:600}
@@ -18862,6 +18865,7 @@ function initNotesModule(){
  $("noteArchiveFilter").onclick=()=>{JL_NOTE_ARCHIVES=!JL_NOTE_ARCHIVES;JL_NOTE_FILTER="";renderNotes();};
  $("jlNoteCategories").onclick=e=>{const b=e.target.closest("[data-note-cat-choice]");if(b){JL_NOTE_CATEGORY=b.dataset.noteCatChoice;jlNoteRenderCategories();}};
  $("jlNoteChecklist").onchange=jlNoteMode;
+ $("jlNoteDue").addEventListener("click",()=>{const field=$("jlNoteDue");if(typeof field.showPicker==="function"){try{field.showPicker();}catch(_error){/* Le calendrier natif reste accessible. */}}});
  $("jlNoteClose").onclick=$("jlNoteCancel").onclick=()=>$("jlNoteDialog").close();
  $("jlNoteForm").onsubmit=e=>{e.preventDefault();jlNoteSubmit();};
  $("notesList").onclick=e=>{
