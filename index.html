@@ -2086,13 +2086,13 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-history-card{margin-bottom:12px}.jl-history-card h3{margin:0 0 8px}.jl-history-scroll{min-width:0;max-width:100%}.jl-history-scroll table{width:100%;min-width:0;table-layout:fixed;font-size:13px}.jl-history-scroll :is(th,td){min-width:0;padding:7px 4px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}.jl-history-scroll th:nth-child(1){width:11%}.jl-history-scroll th:nth-child(2){width:13%}.jl-history-scroll th:nth-child(3){width:16%}.jl-history-scroll th:nth-child(4){width:22%}.jl-history-scroll th:nth-child(5){width:14%}.jl-history-scroll th:nth-child(6){width:12%}.jl-history-scroll th:nth-child(7){width:12%}.jl-history-scroll :is(th,td):last-child:not([colspan]){text-align:center;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll button{min-width:0;max-width:100%;padding:5px 6px;font-size:12px;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll th{font-size:12px;white-space:nowrap;overflow-wrap:normal}.jl-history-scroll td:nth-child(2){white-space:nowrap;font-size:12px}.jl-history-scroll .jl-history-total{white-space:nowrap;font-size:12px} #clientModal>.modal-panel{width:900px;max-width:95%} @media(max-width:600px){.jl-history-scroll th,.jl-history-scroll td:nth-child(2),.jl-history-scroll .jl-history-total{white-space:normal;overflow-wrap:anywhere}.jl-history-scroll :is(th,td):last-child:not([colspan]){white-space:normal;overflow-wrap:anywhere}.jl-history-scroll button{white-space:normal;overflow-wrap:anywhere;padding:4px 2px}}.jl-history-scroll .status-badge{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:4px}.jl-history-description{white-space:pre-line!important;overflow-wrap:anywhere}.jl-history-total{text-align:right;white-space:normal}.jl-history-invoice-paid td{color:#4caf50}.jl-history-invoice-partial td{color:#d6a900}.jl-history-invoice-unpaid td{color:#ef5350}.jl-history-invoice-paid td:nth-child(5),.jl-history-invoice-partial td:nth-child(5),.jl-history-invoice-unpaid td:nth-child(5){font-weight:700}
 
 /* Notes — interface compacte, responsive */
-#page-notes .jl-notes-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-#page-notes .jl-notes-head :is(h2,h3){margin:0}
+:is(#page-notes,.jl-note-dialog) .jl-notes-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+:is(#page-notes,.jl-note-dialog) .jl-notes-head :is(h2,h3){margin:0}
 #page-notes .jl-notes-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #page-notes .jl-notes-tools input{flex:1 1 220px;width:auto;margin:0;min-width:0}
-#page-notes .jl-notes-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-#page-notes .jl-notes-filters button{font-size:13px;padding:6px 10px}
-#page-notes .jl-notes-filters button[aria-pressed="true"],#noteArchiveFilter[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:is(#page-notes,.jl-note-dialog) .jl-notes-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+:is(#page-notes,.jl-note-dialog) .jl-notes-filters button{font-size:13px;padding:6px 10px}
+:is(#page-notes,.jl-note-dialog) .jl-notes-filters button[aria-pressed="true"],#noteArchiveFilter[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #page-notes .jl-note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;align-items:start}
 #page-notes .jl-note-card{min-width:0;border:1px solid var(--border);border-left:3px solid var(--note-color);border-radius:8px;padding:10px 12px}
 #page-notes .jl-note-card[data-note-cat="urgent"]{--note-color:#ef5350}
@@ -2111,17 +2111,18 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 #page-notes .jl-note-task span{min-width:0;white-space:pre-wrap}
 #page-notes .jl-note-task input{margin:3px 0 0;flex:none}
 #page-notes .jl-note-task input:checked+span{text-decoration:line-through;color:var(--muted)}
-#page-notes .jl-notes-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
-#page-notes .jl-note-dialog{width:min(540px,94vw);max-height:90vh;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px;overflow:auto}
-#page-notes .jl-note-dialog::backdrop{background:#0009}
-#page-notes .jl-note-dialog label{display:block;margin-top:10px}
-#page-notes .jl-note-options{display:flex;gap:18px;flex-wrap:wrap}
-#page-notes .jl-note-options label{display:flex;align-items:center;gap:7px}
-#page-notes .jl-note-options input{margin:0}
-#page-notes .jl-note-dialog textarea{resize:vertical}
-#page-notes #jlNoteDue{cursor:pointer;color-scheme:dark}
-html[data-jl-theme="light"] #page-notes #jlNoteDue{color-scheme:light}
-#page-notes #jlNoteDue::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}
+:is(#page-notes,.jl-note-dialog) .jl-notes-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.jl-note-dialog{width:min(540px,94vw);max-height:90vh;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px;overflow:auto}
+.jl-note-dialog::backdrop{background:#0009}
+.jl-note-dialog label{display:block;margin-top:10px}
+.jl-note-dialog .jl-note-options{display:flex;gap:18px;flex-wrap:wrap}
+.jl-note-dialog .jl-note-options label{display:flex;align-items:center;gap:7px}
+.jl-note-dialog .jl-note-options input{margin:0}
+.jl-note-dialog textarea{resize:vertical}
+.jl-note-date-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#jlNoteTime{color-scheme:dark;cursor:pointer}html[data-jl-theme="light"] #jlNoteTime{color-scheme:light}
+#jlNoteDue{cursor:pointer;color-scheme:dark}
+html[data-jl-theme="light"] #jlNoteDue{color-scheme:light}
+#jlNoteDue::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}
 
 #page-notes #notesList[data-view="list"] .jl-note-grid{grid-template-columns:minmax(0,1fr)}
 #page-notes .jl-note-due,.jl-dashboard-note-due{font-size:12px;margin-top:5px;color:var(--muted);font-weight:600}
@@ -2505,7 +2506,7 @@ window.jlShowSuccess=function(message){
             <label for="jlDayNoteText">Nouvelle note</label>
             <textarea id="jlDayNoteText" rows="2" maxlength="4000" style="min-height:65px" placeholder="Ex. : commander les pièces pour jeudi..."></textarea>
             <div class="jl-day-note-actions"><span class="muted" id="jlDayNoteStatus" role="status" aria-live="polite"></span>
-              <button type="button" id="jlDayNoteSave">Enregistrer la note</button></div>
+              <button type="button" id="jlDayNoteSave">+ Note atelier</button></div>
           </section>
           <p class="muted" id="jlCalendarStatus" style="font-size:12px;margin-top:8px">Les rendez-vous sont liés aux soumissions approuvées.</p>
         </div></section>
@@ -2547,7 +2548,7 @@ window.jlShowSuccess=function(message){
           <div class="jl-schedule-day-heading">
             <h3 id="jlScheduleDayTitle"></h3>
             <div class="jl-schedule-day-actions">
-              <button type="button" id="jlScheduleNewNote" class="ghost">+ Note</button>
+              <button type="button" id="jlScheduleNewNote" class="ghost">+ Note atelier</button>
               <button type="button" id="jlScheduleNewEvent" class="ghost">+ Événement</button>
               <button type="button" id="jlScheduleClose" class="ghost">Fermer</button>
             </div>
@@ -3302,22 +3303,23 @@ window.jlShowSuccess=function(message){
     </div>
     <div id="noteCategoryFilter" class="jl-notes-filters" aria-label="Catégories"></div>
     <div id="noteResultCount" class="module-result-count" role="status" aria-live="polite"></div>
-    <div id="notesList"></div>
+    <div id="notesList"></div><div id="jlLegacyNotes" hidden></div>
     <div class="jl-notes-footer"><button id="exportNotesBtn" class="ghost">Exporter</button><button id="importNotesBtn" class="ghost">Importer</button><input type="file" id="importNotesFile" accept=".json" hidden></div>
   </div>
+
+  <dialog id="jlNoteCatDialog" class="jl-note-dialog"><div class="jl-notes-head"><h3>Catégories des notes</h3><button type="button" class="ghost" id="jlNoteCatClose" aria-label="Fermer">×</button></div><div id="jlNoteCatList"></div><form id="jlNoteCatForm"><label>Nom<input id="jlNoteCatName" maxlength="30" required></label><label>Couleur<input id="jlNoteCatColor" type="color" value="#478bd0"></label><div class="jl-notes-footer"><button id="jlNoteCatCancel" type="button" class="ghost" hidden>Annuler</button><button id="jlNoteCatSave" type="submit">Ajouter</button></div></form></dialog>
+</div>
+
   <dialog id="jlNoteDialog" class="jl-note-dialog">
     <form id="jlNoteForm">
       <div class="jl-notes-head"><h3 id="jlNoteDialogTitle">Nouvelle note</h3><button type="button" class="ghost" id="jlNoteClose" aria-label="Fermer">×</button></div>
       <label>Titre (facultatif)<input id="jlNoteTitle" maxlength="120" placeholder="Titre de la note"></label>
       <label>Catégorie</label><div id="jlNoteCategories" class="jl-notes-filters"></div>
       <label id="jlNoteContentLabel" for="noteInput">Contenu</label><textarea id="noteInput" rows="5" placeholder="Écrire une note…"></textarea>
-      <label>Échéance (facultative)<input type="date" id="jlNoteDue"></label><div class="jl-note-options"><label><input type="checkbox" id="jlNoteChecklist"> Liste de tâches</label><label><input type="checkbox" id="jlNotePinned"> Épingler</label></div>
+      <div class="jl-note-date-fields"><label>Date / échéance (facultative)<input type="date" id="jlNoteDue"></label><label>Heure (facultative)<input type="time" id="jlNoteTime"></label></div><p class="muted" style="font-size:12px;margin:7px 0">Une note datée est visible dans les deux calendriers de l’atelier.</p><div class="jl-note-options"><label><input type="checkbox" id="jlNoteChecklist"> Liste de tâches</label><label><input type="checkbox" id="jlNotePinned"> Épingler</label></div>
       <div class="jl-notes-footer"><button type="button" class="ghost" id="jlNoteCancel">Annuler</button><button type="submit">Enregistrer</button></div>
     </form>
   </dialog>
-  <dialog id="jlNoteCatDialog" class="jl-note-dialog"><div class="jl-notes-head"><h3>Catégories des notes</h3><button type="button" class="ghost" id="jlNoteCatClose" aria-label="Fermer">×</button></div><div id="jlNoteCatList"></div><form id="jlNoteCatForm"><label>Nom<input id="jlNoteCatName" maxlength="30" required></label><label>Couleur<input id="jlNoteCatColor" type="color" value="#478bd0"></label><div class="jl-notes-footer"><button id="jlNoteCatCancel" type="button" class="ghost" hidden>Annuler</button><button id="jlNoteCatSave" type="submit">Ajouter</button></div></form></dialog>
-</div>
-
 <!-- LIENS RAPIDES -->
 <div class="page" id="page-links">
   <h2>Liens Rapides</h2>
@@ -4745,6 +4747,7 @@ function showPage(id){
   if (id === "page-workorders") {
     initWorkOrdersModule();
   }
+  if(id==="page-notes"&&typeof jlLegacyNotesLoad==="function")void jlLegacyNotesLoad();
   if (id === "page-schedule" && typeof jlScheduleOpen==="function") {
     void jlScheduleOpen();
   }
@@ -15308,10 +15311,10 @@ function jlScheduleMicrosoftFor(date){
   return jlScheduleMicrosoftEvents.filter(e=>e.start_date<=date&&e.end_date>=date)
     .sort((a,b)=>String(a.start_at||"").localeCompare(String(b.start_at||"")));
 }
-function jlScheduleNotesFor(date){
-  return jlScheduleNotes.filter(n=>n.note_date===date)
-    .sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
-}
+function jlSharedNotesFor(date){return NOTES.filter(n=>!n.archived&&n.dueDate===date).map(n=>({id:"shared:"+n.id,shared:true,note_date:date,note_text:jlNoteCalendarText(n),note_time:jlNoteTimeValid(n.dueTime)?n.dueTime:"",created_at:n.date}));}
+function jlCalendarNoteLabel(n){return (n.note_time?n.note_time+" · ":"")+String(n.note_text||"");}
+function jlCalendarNoteSort(a,b){return String(a.note_time||"").localeCompare(String(b.note_time||""))||String(a.created_at||"").localeCompare(String(b.created_at||""));}
+function jlScheduleNotesFor(date){return [...jlScheduleNotes.filter(n=>n.note_date===date),...jlSharedNotesFor(date)].sort(jlCalendarNoteSort);}
 function jlScheduleText(container,content,className){
   const item=document.createElement("div");
   item.className=className||"muted";
@@ -15598,7 +15601,7 @@ function jlScheduleDayRender(){
     "Aucun événement.":"Événements en cours de chargement.");
   for(const note of (jlScheduleVisibility.note?jlScheduleNotesFor(date):[])){
     const row=document.createElement("div");row.className="jl-schedule-full-item note";
-    const content=document.createElement("span");content.textContent=String(note.note_text||"");
+    const content=document.createElement("span");content.textContent=jlCalendarNoteLabel(note);
     const edit=document.createElement("button");edit.type="button";edit.className="ghost";
     edit.textContent="Modifier / supprimer";edit.setAttribute("aria-label","Modifier ou supprimer cette note");
     edit.addEventListener("click",()=>jlScheduleEditNote(note));
@@ -15705,7 +15708,7 @@ function jlScheduleRender(){
     }
     for(const note of visibleNotes){
       const el=document.createElement("div");el.className="jl-schedule-mini note";
-      el.textContent="📝 "+String(note.note_text||"");
+      el.textContent="📝 "+jlCalendarNoteLabel(note);
       el.title=String(note.note_text||"");cell.append(el);
     }
     const extra=jobs.length+notes.length+events.length+family.length+microsoft.length+google.length-visibleJobs.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
@@ -15780,6 +15783,7 @@ async function jlScheduleLoad(){
   }
 }
 function jlScheduleEditNote(note=null){
+ if(note?.shared){jlNoteOpen(String(note.id).slice(7));return;}
  const id=document.getElementById("jlScheduleNoteId");
  const editor=document.getElementById("jlScheduleNoteEditor");
  id.value=note?.id||"";
@@ -16299,7 +16303,7 @@ async function jlScheduleOpen(){
       jlScheduleSelected="";
       document.getElementById("jlScheduleDayPanel").hidden=true;jlScheduleRender();
     });
-    document.getElementById("jlScheduleNewNote").addEventListener("click",()=>jlScheduleEditNote());
+    document.getElementById("jlScheduleNewNote").addEventListener("click",()=>jlNoteOpen(null,jlScheduleSelected));
     document.getElementById("jlScheduleCancelNote").addEventListener("click",()=>{
       document.getElementById("jlScheduleNoteEditor").hidden=true;
       document.getElementById("jlScheduleNoteText").value="";
@@ -16501,10 +16505,7 @@ function jlCalendarStart(){
 let jlCalendarNotes=[],jlCalendarNotesLoaded=false,jlCalendarNotesRequest=0;
 let jlCalendarNotesRetryAt=0;
 let jlCalendarSelectedDate="",jlDayNoteSaving=false;
-function jlCalendarNotesFor(date){
-  return (jlScheduleVisibility.note?jlCalendarNotes:[]).filter(n=>n.note_date===date)
-    .sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
-}
+function jlCalendarNotesFor(date){return jlScheduleVisibility.note?[...jlCalendarNotes.filter(n=>n.note_date===date),...jlSharedNotesFor(date)].sort(jlCalendarNoteSort):[];}
 function jlDayAgendaRender(){
   const box=document.getElementById("jlDayAgenda");
   if(!box||box.hidden||!jlCalendarSelectedDate)return;
@@ -16586,10 +16587,10 @@ function jlDayAgendaRender(){
   list.replaceChildren();
   for(const note of jlCalendarNotesFor(date)){
     const item=document.createElement("div");item.className="jl-day-note-item";
-    item.textContent=String(note.note_text||"");
+    item.textContent=jlCalendarNoteLabel(note);
     const edit=document.createElement("button");edit.type="button";edit.className="ghost";
     edit.textContent="Modifier / supprimer";edit.style.marginLeft="8px";
-    edit.addEventListener("click",()=>void jlScheduleOpenFromDashboard(date,"note",note.id));
+    edit.addEventListener("click",()=>note.shared?jlNoteOpen(String(note.id).slice(7)):void jlScheduleOpenFromDashboard(date,"note",note.id));
     item.append(edit);list.append(item);
   }
   if(!list.children.length){
@@ -16757,7 +16758,7 @@ function jlCalendarRender(){
     }
     for(const n of visibleNotes){
       const note=document.createElement("div");note.className="jl-calendar-day-note";
-      note.textContent="📝 "+String(n.note_text||"").slice(0,90);
+      note.textContent="📝 "+jlCalendarNoteLabel(n).slice(0,90);
       note.title=String(n.note_text||"");day.append(note);
     }
     const hiddenCount=appointments.length+dayNotes.length+dayEvents.length+dayFamily.length+dayMicrosoft.length+dayGoogle.length-visibleAppointments.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
@@ -16783,7 +16784,7 @@ function jlCalendarInit(){
   next.addEventListener("click",()=>{jlCalendarWeekShift++;close();void jlCalendarLoadNotes();void jlCalendarLoadEvents();void jlCalendarLoadFamilyWall();void jlCalendarLoadMicrosoft();void jlCalendarLoadGoogle();});
   today.addEventListener("click",()=>{jlCalendarWeekShift=0;close();void jlCalendarLoadNotes();void jlCalendarLoadEvents();void jlCalendarLoadFamilyWall();void jlCalendarLoadMicrosoft();void jlCalendarLoadGoogle();});
   document.getElementById("jlDayAgendaClose")?.addEventListener("click",close);
-  document.getElementById("jlDayNoteSave")?.addEventListener("click",()=>void jlCalendarSaveDayNote());
+  document.getElementById("jlDayNoteSave")?.addEventListener("click",()=>jlNoteOpen(null,jlCalendarSelectedDate,$("jlDayNoteText").value));
   void jlCalendarLoadNotes();
   void jlCalendarLoadEvents();
   void jlCalendarLoadFamilyWall();void jlCalendarLoadMicrosoft();void jlCalendarLoadGoogle();
@@ -18760,7 +18761,10 @@ function jlNoteColor(n){return JL_NOTE_BASE_COLORS[jlNoteCat(n)]||jlNoteCustomCa
 function jlNoteDateValid(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
 function jlNoteDue(n,now=new Date()){if(!jlNoteDateValid(n?.dueDate))return null;const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());const days=Math.round((Date.parse(n.dueDate+"T00:00:00Z")-today)/86400000);const tasks=jlNoteTasks(n);const done=!!tasks?.length&&tasks.every(t=>t.done);return {days,state:done?"done":days<0?"late":days<=3?"soon":"future",label:done?"Terminée":days<0?"En retard de "+(-days)+" j":days===0?"Aujourd’hui":days===1?"Demain":days<=3?"Dans "+days+" j":"Échéance : "+n.dueDate};}
 function jlNoteReminderRank(n){const d=jlNoteDue(n);return d?.state==="late"||d?.state==="soon"?d.days:Infinity;}
-function jlNoteDueHtml(n,cls="jl-note-due"){const d=jlNoteDue(n);return d?'<div class="'+cls+'" data-state="'+d.state+'" title="'+n.dueDate+'">'+escapeHTML(d.label)+'</div>':"";}
+function jlNoteTimeValid(v){return typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);}
+function jlNoteTimeUI(){const f=$("jlNoteTime");f.disabled=!jlNoteDateValid($("jlNoteDue").value);if(f.disabled)f.value="";}
+function jlNoteCalendarText(n){return [n.title,n.text].filter(Boolean).join(" — ");}
+function jlNoteDueHtml(n,cls="jl-note-due"){const d=jlNoteDue(n);return d?'<div class="'+cls+'" data-state="'+d.state+'" title="'+n.dueDate+'">'+escapeHTML(d.label)+(jlNoteTimeValid(n.dueTime)?' · '+escapeHTML(n.dueTime):'')+'</div>':"";}
 function jlNoteViewKey(){return STORAGE.notes+"_view_"+(SUPABASE_USER?.id||"local");}
 function jlNoteView(){return localStorage.getItem(jlNoteViewKey())==="list"?"list":"cards";}
 let JL_NOTE_CAT_EDIT=null;
@@ -18771,7 +18775,10 @@ function jlNoteCatRender(){const rows=Object.entries(JL_NOTE_CATEGORIES).map(([i
 function jlNoteTasks(n){return Array.isArray(n?.tasks)?n.tasks.filter(t=>t&&typeof t.text==="string"):null;}
 function loadNotes(){NOTES=loadArrayFromStorage(STORAGE.notes);}
 function saveNotes(){localStorage.setItem(STORAGE.notes,JSON.stringify(NOTES));scheduleCloudSync();}
-function jlNoteRefresh(){saveNotes();renderNotes();renderDashboard();}
+function jlNoteRefresh(){saveNotes();renderNotes();renderDashboard();jlScheduleRender();jlCalendarRender();jlDayAgendaRender();}
+function jlLegacyNotesRender(){const box=$("jlLegacyNotes");if(!box)return;const query=$("noteSearch")?.value||"";const rows=JL_LEGACY_NOTES.filter(n=>moduleMatchesSearch([n.note_text,n.note_date],query));box.hidden=JL_NOTE_ARCHIVES||!!JL_NOTE_FILTER||!rows.length;box.replaceChildren();if(box.hidden)return;const h=document.createElement("h3");h.className="jl-note-section";h.textContent="Notes personnelles du calendrier";box.append(h);const grid=document.createElement("div");grid.className="jl-note-grid";for(const n of rows){const card=document.createElement("article");card.className="jl-note-card";card.dataset.noteCat="general";const text=document.createElement("div");text.className="jl-note-text";text.textContent=n.note_text;const date=document.createElement("div");date.className="jl-note-date";date.textContent=n.note_date+" · Privée";const b=document.createElement("button");b.className="ghost";b.type="button";b.textContent="Modifier";b.onclick=()=>void jlScheduleOpenFromDashboard(n.note_date,"note",n.id);card.append(text,date,b);grid.append(card);}box.append(grid);}
+let JL_LEGACY_NOTES=[],JL_LEGACY_REQUEST=0;
+async function jlLegacyNotesLoad(){const token=++JL_LEGACY_REQUEST,garage=ACTIVE_GARAGE_ID,user=SUPABASE_USER?.id;JL_LEGACY_NOTES=[];jlLegacyNotesRender();if(!garage||!user||!CLOUD_DATA_READY)return;try{const db=window.garageSupabase;const {data,error}=await db.from("garage_calendar_notes").select("id,note_date,note_text,created_at").eq("garage_id",garage).eq("user_id",user).order("note_date",{ascending:false});if(error)throw error;if(token!==JL_LEGACY_REQUEST||garage!==ACTIVE_GARAGE_ID||user!==SUPABASE_USER?.id)return;JL_LEGACY_NOTES=data||[];jlLegacyNotesRender();}catch(err){console.warn("Notes personnelles non chargées",err);}}
 function jlNoteFind(id){return NOTES.find(n=>String(n.id)===String(id));}
 function jlNoteIcon(name){
  const paths={pin:'<path d="M16 3l5 5-3 2-2 5-3 1-5-5 1-3 5-2zM9 15l-6 6"/>',edit:'<path d="m16 3 5 5-12 12-6 1 1-6L16 3Z"/><path d="m13 6 5 5"/>',archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',restore:'<path d="M3 11a9 9 0 1 1 3 7M3 4v7h7"/>',trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>'};
@@ -18798,18 +18805,18 @@ function renderNotes(){
   return '<article class="jl-note-card" data-note-id="'+escapeHTML(n.id)+'" data-note-cat="'+cat+'" style="--note-color:'+jlNoteColor(n)+'"><div class="jl-note-card-head"><span class="jl-note-category">'+escapeHTML(cats[cat])+'</span><div class="jl-note-actions">'+(n.archived?jlNoteButton("restore","Restaurer","restore"):jlNoteButton("pin",n.pinned?"Désépingler":"Épingler","pin",!!n.pinned)+jlNoteButton("edit","Modifier","edit")+jlNoteButton("archive","Archiver","archive"))+jlNoteButton("delete","Supprimer","trash")+'</div></div>'+(n.title?'<h3 class="jl-note-title">'+escapeHTML(n.title)+'</h3>':'')+content+jlNoteDueHtml(n)+'<div class="jl-note-date">'+escapeHTML(n.date)+(tasks?' · '+tasks.filter(t=>t.done).length+'/'+tasks.length+' terminées':'')+'</div></article>';
  };
  const pinned=rows.filter(n=>n.pinned&&!JL_NOTE_ARCHIVES),other=rows.filter(n=>!n.pinned||JL_NOTE_ARCHIVES);
- wrap.innerHTML=rows.length?(pinned.length?'<h3 class="jl-note-section">Notes épinglées</h3><div class="jl-note-grid">'+pinned.map(card).join("")+'</div>':'')+(other.length?'<h3 class="jl-note-section">'+(JL_NOTE_ARCHIVES?'Notes archivées':pinned.length?'Autres notes':'Notes actives')+'</h3><div class="jl-note-grid">'+other.map(card).join("")+'</div>':''):'<p class="muted">Aucune note correspondante.</p>';
+ wrap.innerHTML=rows.length?(pinned.length?'<h3 class="jl-note-section">Notes épinglées</h3><div class="jl-note-grid">'+pinned.map(card).join("")+'</div>':'')+(other.length?'<h3 class="jl-note-section">'+(JL_NOTE_ARCHIVES?'Notes archivées':pinned.length?'Autres notes':'Notes actives')+'</h3><div class="jl-note-grid">'+other.map(card).join("")+'</div>':''):'<p class="muted">Aucune note correspondante.</p>';jlLegacyNotesRender();
 }
 function jlNoteRenderCategories(){
  $("jlNoteCategories").innerHTML=Object.entries(jlNoteCategories()).map(([k,v])=>'<button type="button" class="ghost" data-note-cat-choice="'+k+'" aria-pressed="'+(JL_NOTE_CATEGORY===k)+'">'+escapeHTML(v)+'</button>').join("");
 }
-function jlNoteOpen(id=null){
+function jlNoteOpen(id=null,prefillDate="",prefillText=""){
  const n=id==null?null:jlNoteFind(id);if(id!=null&&!n)return;
  JL_NOTE_EDIT=n?n.id:null;JL_NOTE_CATEGORY=jlNoteCat(n);
  $("jlNoteDialogTitle").textContent=n?"Modifier la note":"Nouvelle note";
- $("jlNoteTitle").value=n?.title||"";$("jlNoteDue").value=jlNoteDateValid(n?.dueDate)?n.dueDate:"";
+ $("jlNoteTitle").value=n?.title||"";$("jlNoteDue").value=jlNoteDateValid(n?.dueDate)?n.dueDate:jlNoteDateValid(prefillDate)?prefillDate:"";$("jlNoteTime").value=jlNoteTimeValid(n?.dueTime)?n.dueTime:"";jlNoteTimeUI();
  const tasks=jlNoteTasks(n);
- $("noteInput").value=tasks?tasks.map(t=>t.text).join("\n"):n?.text||"";
+ $("noteInput").value=tasks?tasks.map(t=>t.text).join("\n"):n?.text||prefillText||"";
  $("jlNoteChecklist").checked=!!tasks;$("jlNotePinned").checked=!!n?.pinned;
  jlNoteRenderCategories();jlNoteMode();$("jlNoteDialog").showModal();
 }
@@ -18818,6 +18825,7 @@ function jlNoteMode(){
  $("jlNoteContentLabel").textContent=on?"Tâches (une par ligne)":"Contenu";
  $("noteInput").placeholder=on?"Une tâche par ligne…":"Écrire une note…";
 }
+function prefillNoteOriginDateMatches(entry){return $("page-dashboard")?.style.display==="block"&&entry.dueDate===jlCalendarSelectedDate;}
 function jlNoteSubmit(){
  const title=$("jlNoteTitle").value.trim(),text=$("noteInput").value.trim();
  if(!text){$("noteInput").focus();return;}
@@ -18825,14 +18833,14 @@ function jlNoteSubmit(){
  if(JL_NOTE_EDIT!=null&&!old){alert("Cette note n’existe plus.");return;}
  const entry=old||{id:Math.max(Date.now(),...NOTES.map(n=>Number(n.id)||0).map(x=>x+1)),date:new Date().toLocaleString("fr-CA")};
  const prev=jlNoteTasks(old)||[];
- entry.title=title;entry.text=text;entry.category=JL_NOTE_CATEGORY;entry.pinned=$("jlNotePinned").checked;const due=$("jlNoteDue").value;if(jlNoteDateValid(due))entry.dueDate=due;else delete entry.dueDate;
+ entry.title=title;entry.text=text;entry.category=JL_NOTE_CATEGORY;entry.pinned=$("jlNotePinned").checked;const due=$("jlNoteDue").value;if(jlNoteDateValid(due)){entry.dueDate=due;const time=$("jlNoteTime").value;if(jlNoteTimeValid(time))entry.dueTime=time;else delete entry.dueTime;}else{delete entry.dueDate;delete entry.dueTime;}
  if($("jlNoteChecklist").checked){
   const remaining=prev.slice();
   entry.tasks=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(t=>{const i=remaining.findIndex(x=>x.text===t);return {text:t,done:i<0?false:!!remaining.splice(i,1)[0].done};});
   entry.text=entry.tasks.map(t=>t.text).join("\n");
  }else delete entry.tasks;
  if(!old)NOTES.push(entry);
- $("jlNoteDialog").close();JL_NOTE_ARCHIVES=false;JL_NOTE_FILTER="";$("noteSearch").value="";jlNoteRefresh();
+ $("jlNoteDialog").close();if(prefillNoteOriginDateMatches(entry)){$("jlDayNoteText").value="";}JL_NOTE_ARCHIVES=false;JL_NOTE_FILTER="";$("noteSearch").value="";jlNoteRefresh();
 }
 function exportNotes(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(NOTES.map(n=>{const c=jlNoteCustomCats().find(c=>c.id===n.category);return c?{...n,categoryMeta:{name:c.name,color:c.color}}:n;}),null,2)],{type:"application/json"}));
@@ -18842,7 +18850,7 @@ async function importNotes(evt){
  const file=evt.target.files[0];evt.target.value="";if(!file)return;
  try{
   const data=JSON.parse(await file.text());
-  if(!Array.isArray(data)||data.some(n=>!n||!Number.isSafeInteger(n.id)||typeof n.text!=="string"||typeof n.date!=="string"||!(Object.hasOwn(jlNoteCategories(),n.category)||(/^custom_[a-z0-9]+$/.test(n.category)&&typeof n.categoryMeta?.name==="string"&&n.categoryMeta.name.trim()&&n.categoryMeta.name.length<=30&&/^#[0-9a-f]{6}$/i.test(n.categoryMeta.color)))||(n.dueDate!=null&&!jlNoteDateValid(n.dueDate))||(n.title!=null&&typeof n.title!=="string")||(n.tasks!=null&&(!Array.isArray(n.tasks)||n.tasks.some(t=>!t||typeof t.text!=="string"||typeof t.done!=="boolean")))||(n.pinned!=null&&typeof n.pinned!=="boolean")||(n.archived!=null&&typeof n.archived!=="boolean"))||new Set(data.map(n=>n.id)).size!==data.length)throw Error("Format invalide");
+  if(!Array.isArray(data)||data.some(n=>!n||!Number.isSafeInteger(n.id)||typeof n.text!=="string"||typeof n.date!=="string"||!(Object.hasOwn(jlNoteCategories(),n.category)||(/^custom_[a-z0-9]+$/.test(n.category)&&typeof n.categoryMeta?.name==="string"&&n.categoryMeta.name.trim()&&n.categoryMeta.name.length<=30&&/^#[0-9a-f]{6}$/i.test(n.categoryMeta.color)))||(n.dueDate!=null&&!jlNoteDateValid(n.dueDate))||(n.dueTime!=null&&(!jlNoteDateValid(n.dueDate)||!jlNoteTimeValid(n.dueTime)))||(n.title!=null&&typeof n.title!=="string")||(n.tasks!=null&&(!Array.isArray(n.tasks)||n.tasks.some(t=>!t||typeof t.text!=="string"||typeof t.done!=="boolean")))||(n.pinned!=null&&typeof n.pinned!=="boolean")||(n.archived!=null&&typeof n.archived!=="boolean"))||new Set(data.map(n=>n.id)).size!==data.length)throw Error("Format invalide");
   const ids=new Set(NOTES.map(n=>String(n.id))),added=data.filter(n=>!ids.has(String(n.id)));
   if(!added.length){alert("Aucune nouvelle note à importer.");return;}
   if(!confirm("Ajouter "+added.length+" note(s) sans remplacer les notes existantes ?"))return;
@@ -18864,7 +18872,7 @@ function initNotesModule(){
  $("noteDateSort").onclick=()=>{S05_NOTE_DATE_DESC=!S05_NOTE_DATE_DESC;$("noteDateSort").textContent=S05_NOTE_DATE_DESC?"Plus récentes ↓":"Plus anciennes ↑";renderNotes();};
  $("noteArchiveFilter").onclick=()=>{JL_NOTE_ARCHIVES=!JL_NOTE_ARCHIVES;JL_NOTE_FILTER="";renderNotes();};
  $("jlNoteCategories").onclick=e=>{const b=e.target.closest("[data-note-cat-choice]");if(b){JL_NOTE_CATEGORY=b.dataset.noteCatChoice;jlNoteRenderCategories();}};
- $("jlNoteChecklist").onchange=jlNoteMode;
+ $("jlNoteChecklist").onchange=jlNoteMode;$("jlNoteDue").onchange=jlNoteTimeUI;$("jlNoteDue").oninput=jlNoteTimeUI;$("jlNoteTime").onclick=()=>{try{$("jlNoteTime").showPicker?.();}catch(_error){}};
  $("jlNoteDue").addEventListener("click",()=>{const field=$("jlNoteDue");if(typeof field.showPicker==="function"){try{field.showPicker();}catch(_error){/* Le calendrier natif reste accessible. */}}});
  $("jlNoteClose").onclick=$("jlNoteCancel").onclick=()=>$("jlNoteDialog").close();
  $("jlNoteForm").onsubmit=e=>{e.preventDefault();jlNoteSubmit();};
