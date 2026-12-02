@@ -2082,6 +2082,8 @@ body.jl-hide-part-number-preview .jl-invoice-preview-table td:nth-child(3){displ
 .jl-profit-breakdown{margin-top:12px}.jl-profit-breakdown table{width:100%;font-size:13px;margin-top:6px}
 
 .jl-profile-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:9px;margin:0 0 12px}.jl-profile-tabs button{flex:1 1 110px;min-width:0;font-size:13px;padding:8px 10px}.jl-profile-content[hidden]{display:none!important}.jl-profile-heading{margin:0 0 10px;color:var(--accent)}.jl-profile-content{min-width:0}.jl-profile-content .jl-profit-panel{margin-top:0}.jl-profile-content[data-jl-profile-panel="history"]{overflow-x:auto}
+
+.jl-history-card{margin-bottom:12px}.jl-history-card h3{margin:0 0 8px}.jl-history-scroll{overflow-x:auto}.jl-history-scroll table{width:100%;min-width:760px}.jl-history-scroll td{vertical-align:middle}.jl-history-description{min-width:130px;white-space:pre-line;overflow-wrap:anywhere}.jl-history-total{text-align:right;white-space:nowrap}.jl-history-invoice-paid td{color:#4caf50}.jl-history-invoice-partial td{color:#d6a900}.jl-history-invoice-unpaid td{color:#ef5350}.jl-history-invoice-paid td:nth-child(5),.jl-history-invoice-partial td:nth-child(5),.jl-history-invoice-unpaid td:nth-child(5){font-weight:700}
 </style>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -13056,99 +13058,41 @@ loadInvoices?.();
 
   content.innerHTML = renderVehicleModalContent(client, vehicle);
   jlBindProfileTabs(content);
+  jlBindProfileHistory(content);
   modal.style.display = "flex";
   jlFutureMount($("jlFutureVehicle"),client.id,vehicle.id);
 
 }
 
 
-  function renderVehicleModalContent(client, vehicle){
+  function jlHistoryInvoiceStatus(status){
+  return ({paid:["Payée","paid"],partial:["En attente (partielle)","partial"],unpaid:["Impayée","unpaid"]})[String(status||"").toLowerCase()]||["Non renseigné","unknown"];
+}
+function jlProfileHistory(client,vehicle=null){
+  const id=v=>v==null?"":String(v),norm=v=>String(v||"").trim().toLocaleLowerCase("fr-CA"),esc=v=>escapeHTML(String(v??""));
+  const clientMatches=(cid,name)=>id(cid)?id(cid)===id(client.id):!!norm(name)&&norm(name)===norm(client.name)&&CLIENTS.filter(c=>norm(c.name)===norm(name)).length===1;
+  const vehicleMatches=(vid,label)=>!vehicle||(id(vid)?id(vid)===id(vehicle.id):!!norm(label)&&norm(label)===norm([vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" "))&&(client.vehicles||[]).filter(v=>norm([v.year,v.make,v.model].filter(Boolean).join(" "))===norm(label)).length===1);
+  const works=WORKORDERS||[],byNumber=new Map();for(const w of works){const n=id(w.number);if(n)byNumber.set(n,byNumber.has(n)?null:w);}
+  const dateKey=v=>{const m=String(v||"").match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2})(?::| h )(\d{2})(?::| min )?(\d{2})?)?/);return m?m[1]+" "+(m[2]||"00")+":"+(m[3]||"00")+":"+(m[4]||"00"):"";};
+  const sort=(a,b)=>dateKey(b.date).localeCompare(dateKey(a.date))||String(b.number||"").localeCompare(String(a.number||""));
+  const labelFor=(vid,fallback)=>{const v=(client.vehicles||[]).find(v=>id(vid)&&id(v.id)===id(vid));return String(fallback||"").trim()||(v?[v.year,v.make,v.model,v.trim].filter(Boolean).join(" "):"—");};
+  const wos=works.filter(w=>clientMatches(w.clientId,w.clientName)&&vehicleMatches(w.vehicleId,w.vehicleLabel)).sort(sort);
+  const invs=(INVOICES||[]).filter(i=>{const w=byNumber.get(id(i.workOrderNumber||i.referenceWO));if(i.customerId&&w?.clientId&&id(i.customerId)!==id(w.clientId))return false;if(!clientMatches(i.customerId||w?.clientId,i.customer||w?.clientName))return false;if(vehicle&&i.vehicleId&&w?.vehicleId&&id(i.vehicleId)!==id(w.vehicleId))return false;return vehicleMatches(i.vehicleId||w?.vehicleId,i.vehicle||w?.vehicleLabel);}).sort(sort);
+  const btn=(kind,value)=>'<button type="button" class="ghost" data-jl-history-kind="'+kind+'" data-jl-history-id="'+esc(value)+'">Ouvrir</button>';
+  const row=(number,date,veh,description,status,total,action,cls="")=>'<tr class="'+cls+'"><td>'+esc(number)+'</td><td>'+esc(dateKey(date).slice(0,10)||date||"—")+'</td><td>'+esc(veh)+'</td><td class="jl-history-description">'+esc(description||"Description non renseignée")+'</td><td>'+status+'</td><td class="jl-history-total">'+esc(total)+'</td><td>'+action+'</td></tr>';
+  const woRows=wos.map(w=>{const st=w.status==="termine"?"Terminé":w.status==="en_cours"?"En cours":String(w.status||"—");const badge=w.status==="termine"?"status-termine":w.status==="en_cours"?"status-en_cours":"";const total=(w.parts||[]).reduce((n,p)=>n+Number(p.qty||0)*Number(p.rate||0),0)+(w.labor||[]).reduce((n,l)=>n+s06LaborLineAmount(l),0);return row(w.number,w.date,labelFor(w.vehicleId,w.vehicleLabel),w.description,'<span class="status-badge '+badge+'">'+esc(st)+'</span>',money(total)+" $",btn("wo",w.id));}).join("");
+  const invRows=invs.map(i=>{const w=byNumber.get(id(i.workOrderNumber||i.referenceWO)),[label,cls]=jlHistoryInvoiceStatus(i.status);const total=i.total!=null&&Number.isFinite(Number(i.total))?money(i.total)+" $":"—";return row(i.number,i.date,labelFor(i.vehicleId||w?.vehicleId,i.vehicle||w?.vehicleLabel),w?.description||i.job,esc(label),total,btn("invoice",i.number),"jl-history-invoice-"+cls);}).join("");
+  const table=(title,number,rows,empty)=>'<div class="card jl-history-card"><h3>'+title+'</h3><div class="jl-history-scroll"><table><thead><tr><th>'+number+'</th><th>Date</th><th>Véhicule</th><th>Description</th><th>Statut</th><th style="text-align:right">Total</th><th>Actions</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="muted">'+empty+'</td></tr>')+'</tbody></table></div></div>';
+  return table("Historique des bons de travail","# BT",woRows,"Aucun bon de travail.")+table("Historique des factures","# Facture",invRows,"Aucune facture.");
+}
+function jlBindProfileHistory(root){
+  root.querySelectorAll("[data-jl-history-kind]").forEach(btn=>btn.onclick=()=>{if(root.id==="clientModalContent")closeClientModal();if(btn.dataset.jlHistoryKind==="wo")openWorkOrderFromVehicleModal(btn.dataset.jlHistoryId);else openInvoiceFromVehicleModal(btn.dataset.jlHistoryId);});
+}
+function renderVehicleModalContent(client, vehicle){
 
   const clientName = `${client.lastName || ""}${client.firstName ? ", " + client.firstName : ""}`.trim();
   const vehicleLabel = `${vehicle.year || ""} ${vehicle.make || ""} ${vehicle.model || ""}`.trim();
 
-  // =========================
-  // HISTORIQUE BONS DE TRAVAIL
-  // =========================
-  const wos = (WORKORDERS || [])
-    .filter(wo => {
-      const sameClient =
-        String(wo.clientId || "") === String(client.id || "") ||
-        String(wo.clientName || "").trim() === String(client.name || "").trim();
-
-      const sameVehId  = wo.vehicleId != null && String(wo.vehicleId) === String(vehicle.id);
-      const sameLabel  = (wo.vehicleLabel || "").trim() === vehicleLabel;
-
-      return sameClient && (sameVehId || sameLabel);
-    })
-    .sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
-
-  let woRows = "";
-  if (!wos.length){
-    woRows = `<tr><td colspan="6" class="muted">Aucun bon de travail pour ce véhicule.</td></tr>`;
-  } else {
-    wos.forEach(wo => {
-      const statusLabel =
-        wo.status === "en_cours" ? "En cours" :
-        wo.status === "termine"  ? "Terminé"  :
-        wo.status || "";
-
-      woRows += `
-        <tr>
-          <td>${wo.number || ""}</td>
-          <td>${escapeHTML(String(wo.date||""))}</td>
-          <td style="min-width:190px;overflow-wrap:anywhere">${escapeHTML(String(wo.description||"Description non renseignée"))}</td>
-          <td><span class="status-badge status-${wo.status}">${statusLabel}</span></td>
-          <td style="text-align:right;">${money((wo.parts||[]).reduce((sum,p)=>sum+Number(p.qty||0)*Number(p.rate||0),0)+(wo.labor||[]).reduce((sum,l)=>sum+s06LaborLineAmount(l),0))} $</td>
-          <td style="text-align:right;">
-            <button class="ghost" onclick="openWorkOrderFromVehicleModal('${wo.id}')">Ouvrir</button>
-          </td>
-        </tr>
-      `;
-    });
-  }
-
-  // =========================
-  // HISTORIQUE FACTURES
-  // =========================
-  const invs = (INVOICES || [])
-    .filter(inv => {
-      const sameClient =
-        String(inv.customerId || "") === String(client.id || "") ||
-        String(inv.customer || "").trim() === String(client.name || "").trim();
-
-      const sameVeh = String(inv.vehicle || "").trim() === vehicleLabel;
-
-      return sameClient && sameVeh;
-    })
-    .sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
-
-  let invRows = "";
-  if (!invs.length){
-    invRows = `<tr><td colspan="6" class="muted">Aucune facture pour ce véhicule.</td></tr>`;
-  } else {
-    invs.forEach(inv => {
-      const statusLabel =
-        inv.status === "paid" ? "Payée" :
-        inv.status === "unpaid" ? "Non payée" :
-        (inv.status || "");
-
-      const linkedWo=wos.find(wo=>String(wo.number)===String(inv.workOrderNumber||inv.referenceWO||""));
-      const description=String(linkedWo?.description||inv.job||"").trim()||"Description non renseignée";
-      invRows += `
-        <tr>
-          <td>${escapeHTML(String(inv.number||""))}</td>
-          <td>${escapeHTML(String(inv.date||""))}</td>
-          <td style="min-width:190px;overflow-wrap:anywhere">${escapeHTML(description)}</td>
-          <td>${escapeHTML(String(statusLabel))}</td>
-          <td style="text-align:right;">${money(inv.total || 0)} $</td>
-          <td style="text-align:right;">
-            <button class="ghost" onclick="openInvoiceFromVehicleModal('${inv.number}')">Ouvrir</button>
-          </td>
-        </tr>
-      `;
-    });
-  }
       return `
     <div style="margin-bottom:10px">
       <div class="muted" style="font-size:12px">CLIENT</div>
@@ -13188,43 +13132,7 @@ loadInvoices?.();
       ${jlProfitPanel(client,vehicle)}
     </section>
     ${jlProfilePanelStart("vehicle","history")}
-    <div class="card" style="margin-bottom:12px;">
-      <h3 style="margin:0 0 8px;">Historique des bons de travail</h3>
-      <table style="width:100%;">
-        <thead>
-          <tr>
-            <th># BT</th>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Statut</th>
-            <th style="text-align:right;">Total</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          ${woRows}
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 8px;">Historique des factures</h3>
-      <table style="width:100%;">
-        <thead>
-          <tr>
-            <th># Facture</th>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Statut</th>
-            <th style="text-align:right;">Total</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          ${invRows}
-        </tbody>
-      </table>
-    </div>
+    ${jlProfileHistory(client,vehicle)}
     </section>
   `;
 }
@@ -13364,8 +13272,6 @@ function renderClientModal(id){
       return;
     }
   }
-  const invoices=INVOICES;
-  const clientInvoices=invoices.filter(inv=>(inv.customer||'').toLowerCase()===(client.name||'').toLowerCase());
 
   content.innerHTML=`
     ${isNew?"":'<h3 class="jl-profile-heading">'+escapeHTML(clientDisplayName(client))+'</h3>'+jlProfileTabs("client")}
@@ -13438,9 +13344,9 @@ function renderClientModal(id){
       </div>
       <div id="s07ClientSaveStatus" role="status" aria-live="polite" style="text-align:right;font-size:12px;color:var(--muted)">Les changements doivent être enregistrés avant de fermer.</div>
     </div>
-    ${isNew?"":"</section>"+jlProfilePanelStart("client","profit")+jlProfitPanel(client)+"</section>"+jlProfilePanelStart("client","history")+'<h3 style="margin:10px 0 6px;color:var(--accent);">Historique (factures)</h3><div id="clientHistory" class="small"></div></section>'}
+    ${isNew?"":"</section>"+jlProfilePanelStart("client","profit")+jlProfitPanel(client)+"</section>"+jlProfilePanelStart("client","history")+jlProfileHistory(client)+"</section>"}
   `;
-  if(!isNew)jlBindProfileTabs(content);
+  if(!isNew){jlBindProfileTabs(content);jlBindProfileHistory(content);}
 
   function renderVehiclesList(){
     const wrap=$('clientVehiclesList');
@@ -13514,35 +13420,6 @@ function renderClientModal(id){
 
   // S07-F03 : historique client enrichi en lecture seule. Ne jamais changer
   // les factures historiques lorsqu'une fiche véhicule ou un BT évolue.
-  const histWrap=$('clientHistory');
-  if(histWrap){
-    if(clientInvoices.length===0){
-      histWrap.innerHTML='<div class="muted">Aucune facture associée pour ce client pour le moment.</div>';
-    }else{
-      histWrap.innerHTML=clientInvoices.map(inv=>{
-        const linked=WORKORDERS.find(wo=>String(wo.number)===String(inv.workOrderNumber||inv.referenceWO||''));
-        const vehicle=String(inv.vehicle||'').trim()||
-          String(linked?.vehicleLabel||'').trim()||'Véhicule non renseigné';
-        const description=String(linked?.description||'').trim()||
-          String(inv.job||'').trim()||'Description non renseignée';
-        const total=Number(inv.total);
-        const safeTotal=Number.isFinite(total)?total:0;
-        return `
-          <div style="border-bottom:1px solid var(--border);padding:7px 2px;">
-            <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin-bottom:5px;">
-              <strong style="font-size:14px">#${escapeHTML(String(inv.number||'—'))}</strong>
-              <span class="muted" style="font-size:12px">${escapeHTML(String(inv.date||'Date non renseignée'))}</span>
-            </div>
-            <div style="display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(180px,1.8fr) minmax(75px,auto);align-items:start;gap:6px 12px;">
-              <div style="min-width:0"><div class="muted" style="font-size:11px">Véhicule</div><strong style="font-size:13px;overflow-wrap:anywhere">${escapeHTML(vehicle)}</strong></div>
-              <div style="min-width:0"><div class="muted" style="font-size:11px">Problème / travaux</div><div title="${escapeHTML(description)}" style="font-size:13px;overflow-wrap:anywhere">${escapeHTML(description)}</div></div>
-              <div style="text-align:right;white-space:nowrap"><div class="muted" style="font-size:11px">Total</div><strong style="font-size:13px">${money(safeTotal)} $</strong></div>
-            </div>
-          </div>`;
-      }).join('');
-    }
-  }
-
   if($('clientSaveBtn')){
     const button=$('clientSaveBtn');
     const status=$('s07ClientSaveStatus');
