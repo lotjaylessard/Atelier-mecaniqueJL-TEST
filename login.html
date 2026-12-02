@@ -287,9 +287,8 @@
       if(!byId("recoveryEmail").checkValidity())return;
       busy=true;byId("sendRecovery").disabled=true;notice("");
       try{
-        // La page courante est la destination du lien. Elle reste sur le même
-        // domaine (TEST / prévisualisation) et n'accepte aucune URL arbitraire.
-        const redirectTo=new URL("login.html?recovery=1",location.href).href;
+        // Destination permanente TEST, indépendante de Codespaces.
+        const redirectTo="https://lotjaylessard.github.io/Atelier-mecaniqueJL-TEST/login.html?recovery=1";
         const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo});
         if(error)throw error;
         notice("Si ce courriel correspond à un compte, tu recevras un lien pour changer ton mot de passe. Vérifie aussi les indésirables.",true);
