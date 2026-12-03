@@ -19398,6 +19398,10 @@ function woConvertToInvoice(wo) {
 }
 
   
+function jlPrintGarageName(){
+  return escapeHTML(String(SETTINGS.garageName||"").trim()||"Garage");
+}
+
 function printInvoice(){
 
   const content = document.getElementById("invoiceEditContent");
@@ -19768,9 +19772,9 @@ clone.querySelectorAll("h3").forEach(h=>{
       </style>
     </head>
     <body>
-      <header class="jl-print-header"><span>Atelier Mécanique J.L</span><span class="jl-print-kind">Facture</span></header>
+      <header class="jl-print-header"><span>${jlPrintGarageName()}</span><span class="jl-print-kind">Facture</span></header>
       <main class="jl-print-body">${clone.innerHTML}</main>
-      <footer class="jl-print-footer"><span>Atelier Mécanique J.L</span><span>Facture</span></footer>
+      <footer class="jl-print-footer"><span>${jlPrintGarageName()}</span><span>Facture</span></footer>
 </body>
     </html>
   `);
@@ -21363,9 +21367,9 @@ if (window.garageSupabase) {
       '.s08-view-total{text-align:right;font-size:16px;font-weight:700;margin:12px 0 5px}'+
       '.muted{color:#555;font-size:10px}button{display:none}'+
       '</style></head><body>'+
-      '<header class="jl-print-header"><span>Atelier Mécanique J.L</span><span class="jl-print-kind">Soumission</span></header>'+
+      '<header class="jl-print-header"><span>'+jlPrintGarageName()+'</span><span class="jl-print-kind">Soumission</span></header>'+
       '<main class="jl-print-body">'+noScripts+'</main>'+
-      '<footer class="jl-print-footer"><span>Atelier Mécanique J.L</span><span>Soumission</span></footer>'+
+      '<footer class="jl-print-footer"><span>'+jlPrintGarageName()+'</span><span>Soumission</span></footer>'+
       '</body></html>');
     popup.document.close();
     popup.focus();
