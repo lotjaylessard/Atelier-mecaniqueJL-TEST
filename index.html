@@ -1566,7 +1566,7 @@ button.link:hover{
 #page-quotes .s08-line-add button{margin-bottom:0;white-space:nowrap}
 #page-quotes .s08-editor-lines{overflow-x:auto;max-width:100%}
 #page-quotes .s08-editor-lines table{min-width:600px}
-#s08DraftLines tr.jl-quote-group-start>td,#s08ViewLines tr.jl-quote-group-start>td{border-top:2px solid var(--border)}
+.jl-quote-section{margin:12px 0 16px}.jl-quote-section[hidden]{display:none!important}.jl-quote-section h4{margin:0 0 8px;color:var(--accent);font-size:15px}.jl-quote-table-scroll{overflow-x:auto}.jl-quote-section .jl-quote-subtotal{text-align:right;margin-top:7px;font-size:13px}.jl-quote-section table{width:100%}#page-quotes .s08-editor-lines .jl-quote-section table,#page-quotes .s08-viewer-table .jl-quote-section table{min-width:520px}#page-quotes .s08-editor-lines .jl-quote-section th,#page-quotes .s08-editor-lines .jl-quote-section td{min-width:0}#page-quotes .s08-editor-lines .jl-quote-section :is(th,td):first-child{min-width:160px}
 #page-quotes .s08-total{text-align:right;margin-top:14px;font-size:17px;color:var(--accent)}
 #page-quotes .s08-editor-buttons{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 @media(max-width:1000px){#page-quotes .s08-line-add{grid-template-columns:repeat(2,minmax(0,1fr))}#page-quotes .s08-line-add label:nth-child(2){grid-column:span 2}#page-quotes .s08-line-add button{grid-column:span 2}}
@@ -1692,10 +1692,8 @@ button.link:hover{
 }
 
 
-body.jl-hide-supplier-quotes #s08QuoteEditor .s08-editor-lines th:nth-child(4),
-body.jl-hide-supplier-quotes #s08QuoteEditor .s08-editor-lines td:nth-child(4),
-body.jl-hide-supplier-quotes #s08QuoteViewer .s08-viewer-table th:nth-child(4),
-body.jl-hide-supplier-quotes #s08QuoteViewer .s08-viewer-table td:nth-child(4){display:none!important}
+body.jl-hide-supplier-quotes #s08QuoteEditor .jl-quote-supplier,
+body.jl-hide-supplier-quotes #s08QuoteViewer .jl-quote-supplier{display:none!important}
 body.jl-hide-supplier-invoices .jl-invoice-supplier{display:none!important}
 /* La préférence d'affichage du numéro de pièce s'applique aussi à l'aperçu,
    tout en conservant les données intactes dans la facture enregistrée. */
@@ -2717,11 +2715,9 @@ window.jlShowSuccess=function(message){
         </div>
         <p class="muted" style="font-size:12px;margin:4px 0 0">Astuce : <strong>Entrée</strong> dans les champs de la ligne ajoute directement la pièce ou le service.</p>
         <p id="s08LineError" role="status" aria-live="polite" class="muted"></p>
-        <div class="s08-editor-lines">
-          <table><thead><tr><th>Type</th><th>Description</th><th># pièce</th><th>Fournisseur</th><th>Quantité</th><th>Coûtant</th><th>Vente</th><th>Montant</th><th>Profit</th><th>Actions</th></tr></thead>
-            <tbody id="s08DraftLines"><tr><td colspan="10" class="muted">Aucune ligne ajoutée.</td></tr></tbody>
-          </table>
-        </div>
+        <div class="s08-editor-lines"><section class="jl-quote-section" ><h4>Pièces</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th># pièce</th><th class="jl-quote-supplier">Fournisseur</th><th>Qté</th><th>Coûtant</th><th>Vente</th><th>Total</th><th>Profit</th><th>Actions</th></tr></thead><tbody id="s08DraftLines"></tbody></table></div><div class="jl-quote-subtotal">Total pièces : <strong id="s08DraftLinesTotal">0,00 $</strong></div></section>
+<section class="jl-quote-section" ><h4>Main-d’œuvre</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th>Heures</th><th>Taux</th><th>Total</th><th>Profit</th><th>Actions</th></tr></thead><tbody id="s08DraftLaborLines"></tbody></table></div><div class="jl-quote-subtotal">Total main-d’œuvre : <strong id="s08DraftLaborLinesTotal">0,00 $</strong></div></section>
+<section class="jl-quote-section" hidden><h4>Autres</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th>Qté</th><th>Vente</th><th>Total</th><th>Actions</th></tr></thead><tbody id="s08DraftOtherLines"></tbody></table></div><div class="jl-quote-subtotal">Total autres : <strong id="s08DraftOtherLinesTotal">0,00 $</strong></div></section></div>
         <div class="s08-total"><strong>Total estimé (avant taxes) : <span id="s08DraftTotal">0,00 $</span></strong></div>
         <p class="muted s08-garage-only" style="text-align:right;margin:4px 0 0;font-size:12px">Interne uniquement — coût total des pièces : <strong id="s08PartsCostTotal">0,00 $</strong> · Profit brut estimé (pièces + main-d’œuvre) : <strong id="s08PartsProfitTotal">0,00 $</strong> (sans frais généraux).</p>
         <p class="muted" style="margin:6px 0 0">Taxes applicables en sus. Après l’enregistrement, impression et approbation sont disponibles dans la fiche de la soumission.</p>
@@ -2843,12 +2839,9 @@ window.jlShowSuccess=function(message){
           <h3>Travaux proposés</h3>
           <p id="s08ViewDescription" class="s08-view-description"></p>
           <h3>Pièces et main-d’œuvre</h3>
-          <div class="s08-viewer-table">
-            <table>
-              <thead><tr><th>Type</th><th>Description</th><th># pièce</th><th class="s08-internal-col">Fournisseur</th><th>Quantité / heures</th><th class="s08-internal-col">Coûtant</th><th>Vente</th><th>Montant</th><th class="s08-internal-col">Profit</th></tr></thead>
-              <tbody id="s08ViewLines"></tbody>
-            </table>
-          </div>
+          <div class="s08-viewer-table"><section class="jl-quote-section" ><h4>Pièces</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th># pièce</th><th class="jl-quote-supplier s08-internal-col">Fournisseur</th><th>Qté</th><th class=" s08-internal-col">Coûtant</th><th>Vente</th><th>Total</th><th class=" s08-internal-col">Profit</th></tr></thead><tbody id="s08ViewLines"></tbody></table></div><div class="jl-quote-subtotal">Total pièces : <strong id="s08ViewLinesTotal">0,00 $</strong></div></section>
+<section class="jl-quote-section" ><h4>Main-d’œuvre</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th>Heures</th><th>Taux</th><th>Total</th><th class=" s08-internal-col">Profit</th></tr></thead><tbody id="s08ViewLaborLines"></tbody></table></div><div class="jl-quote-subtotal">Total main-d’œuvre : <strong id="s08ViewLaborLinesTotal">0,00 $</strong></div></section>
+<section class="jl-quote-section" hidden><h4>Autres</h4><div class="jl-quote-table-scroll"><table><thead><tr><th>Description</th><th>Qté</th><th>Vente</th><th>Total</th></tr></thead><tbody id="s08ViewOtherLines"></tbody></table></div><div class="jl-quote-subtotal">Total autres : <strong id="s08ViewOtherLinesTotal">0,00 $</strong></div></section></div>
           <p class="s08-view-total">Total estimé : <strong id="s08ViewTotal"></strong></p>
           <div class="s08-internal-col" style="text-align:right;margin-top:8px;line-height:1.8;">
             <div>Profit pièces estimé : <strong id="s08ViewPartsProfit"></strong></div>
@@ -20615,21 +20608,25 @@ if (window.garageSupabase) {
     return (Array.isArray(items)?items:[]).map((line,index)=>({line,index,group:order[line.type]??2}))
       .sort((a,b)=>a.group-b.group||a.index-b.index);
   }
+  function jlQuoteColumns(group){return group===0?[1,2,3,4,5,6,7,8]:group===1?[1,4,6,7,8]:[1,4,6,7];}
+  function jlQuoteSectionBodies(prefix){return ["Lines","LaborLines","OtherLines"].map(suffix=>get(prefix+suffix));}
+  function jlQuoteFinishSections(bodies,items,format,editing){
+    const grouped=jlQuoteGroupedLines(items);
+    bodies.forEach((body,group)=>{
+      const entries=grouped.filter(entry=>entry.group===group);
+      body.closest(".jl-quote-section").hidden=group===2&&!entries.length;
+      get(body.id+"Total").textContent=format(entries.reduce((sum,entry)=>sum+(Number(entry.line.amountCents)||0),0));
+      if(!entries.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=jlQuoteColumns(group).length+(editing?1:0);td.className="muted";td.textContent=["Aucune pièce ajoutée.","Aucun service ajouté.","Aucun autre article."][group];tr.append(td);body.append(tr);}
+    });
+  }
   let activeEditIndex=-1;
   function render(){
     activeEditIndex=-1;
-    tbody.replaceChildren();
-    if(!lines.length){
-      const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=10;td.className="muted";td.textContent="Aucune ligne ajoutée."
-      tr.append(td);tbody.append(tr);
-    }
-    let previousGroup=-1;
+    const bodies=jlQuoteSectionBodies("s08Draft");bodies.forEach(body=>body.replaceChildren());
     for(const {index,line,group} of jlQuoteGroupedLines(lines)){
       const row=document.createElement("tr"),part=line.type==="part";
       row.dataset.quoteLineIndex=String(index);
-      if(previousGroup!==-1&&previousGroup!==group)row.classList.add("jl-quote-group-start");
-      previousGroup=group;
+
       const unitCost=Number(line.costCents)||0;
       const profitCents=line.amountCents-Math.round(unitCost*line.qty);
       const values=[
@@ -20640,7 +20637,9 @@ if (window.garageSupabase) {
         line.type==="labor"||part?fmt(profitCents/100):"—"
       ];
       values.forEach((val,i)=>{
-        const cell=document.createElement("td");cell.textContent=val;
+        if(!jlQuoteColumns(group).includes(i))return;
+        const cell=document.createElement("td");cell.textContent=val;cell.dataset.quoteField=String(i);
+        if(i===3)cell.classList.add("jl-quote-supplier");
         if(i===8&&(part||line.type==="labor"))cell.classList.add(profitCents<0?"s08-profit-negative":profitCents>0?"s08-profit-positive":"s08-profit-neutral");
         if([1,4,6].includes(i)||(part&&[2,3,5].includes(i))){
           cell.tabIndex=0;cell.setAttribute("role","button");
@@ -20656,8 +20655,9 @@ if (window.garageSupabase) {
       const actions=document.createElement("td"),remove=document.createElement("button");
       remove.type="button";remove.className="ghost danger";remove.textContent="Retirer";
       remove.addEventListener("click",()=>{lines.splice(index,1);render()});
-      actions.append(remove);row.append(actions);tbody.append(row);
+      actions.dataset.quoteField="9";actions.append(remove);row.append(actions);bodies[group].append(row);
     }
+    jlQuoteFinishSections(bodies,lines,cents=>fmt(cents/100),true);
     total.textContent=fmt(lines.reduce((sum,line)=>sum+line.amountCents,0)/100);
     const cost=lines.filter(l=>l.type==="part").reduce((sum,l)=>sum+Math.round((Number(l.costCents)||0)*l.qty),0);
     const revenue=lines.filter(l=>l.type==="part"||l.type==="labor").reduce((sum,l)=>sum+l.amountCents,0);
@@ -20666,7 +20666,7 @@ if (window.garageSupabase) {
   }
   function beginInlineEdit(index,focusedCell){
     if(activeEditIndex!==-1||saving)return;
-    const line=lines[index],row=tbody.querySelector('tr[data-quote-line-index="'+index+'"]'),cells=row?.cells;
+    const line=lines[index],row=editor.querySelector('tr[data-quote-line-index="'+index+'"]'),cells=row?Object.fromEntries(Array.from(row.cells,cell=>[cell.dataset.quoteField,cell])):null;
     if(!line||!cells)return;
     activeEditIndex=index;error.textContent="";
     const part=line.type==="part";
@@ -21313,7 +21313,7 @@ if (window.garageSupabase) {
     }
     const copy=viewer.querySelector(".s08-viewer-panel").cloneNode(true);
     // Impression toujours client, même si la vue garage est ouverte.
-    copy.querySelectorAll(".s08-internal-col").forEach(node=>node.remove());
+    copy.querySelectorAll(".s08-internal-col,.jl-quote-section[hidden]").forEach(node=>node.remove());
     if(window.jlPrintShouldShowPartNumber?.()===false){
       copy.querySelectorAll(".s08-viewer-table table").forEach(table=>{
         const index=Array.from(table.querySelectorAll("thead th")).findIndex(th=>/#\s*(de\s*)?pi[eè]ce/i.test(th.textContent||""));
@@ -21352,7 +21352,7 @@ if (window.garageSupabase) {
       '.s08-viewer-details div span{font-size:9px;color:#555}.s08-viewer-details div strong{font-size:11px;margin-top:2px}'+
       '.s08-view-description{white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}'+
       'th,td{text-align:left;border-bottom:1px solid #ccc;padding:6px 5px;font-size:10px}th{background:#eee}'+
-      'th:nth-child(n+3),td:nth-child(n+3){text-align:right}tr{break-inside:avoid}.jl-quote-group-start>td{border-top:2px solid #999}'+
+      'th:nth-child(n+3),td:nth-child(n+3){text-align:right}tr{break-inside:avoid}.jl-quote-section h4{margin:12px 0 5px;font-size:12px}.jl-quote-subtotal{text-align:right;margin:5px 0 10px;font-size:11px}'+
       '.s08-view-total{text-align:right;font-size:16px;font-weight:700;margin:12px 0 5px}'+
       '.muted{color:#555;font-size:10px}button{display:none}'+
       '</style></head><body>'+
@@ -21809,13 +21809,10 @@ if (window.garageSupabase) {
         element.style.color=cents<0?"#ff4d4d":"#4CAF50";
       }
     }
-    const target=get("s08ViewLines");
-    target.replaceChildren();
-    let previousGroup=-1;
+    const bodies=jlQuoteSectionBodies("s08View");bodies.forEach(body=>body.replaceChildren());
     for(const {line,group} of jlQuoteGroupedLines(d.lines)){
       const tr=document.createElement("tr");
-      if(previousGroup!==-1&&previousGroup!==group)tr.classList.add("jl-quote-group-start");
-      previousGroup=group;
+
       const isPart=line.type==="part";
       const qty=Number(line.qty)||0;
       const costCents=Number(line.costCents)||0;
@@ -21828,14 +21825,17 @@ if (window.garageSupabase) {
         isPart||line.type==="labor"?fmtQuote(profitCents):"—"
       ];
       values.forEach((value,index)=>{
+        if(!jlQuoteColumns(group).includes(index))return;
         const td=document.createElement("td");
         td.textContent=value;
+        if(index===3)td.classList.add("jl-quote-supplier");
         if(index===3||index===5||index===8)td.classList.add("s08-internal-col");
         if(index===8&&(isPart||line.type==="labor"))td.classList.add(profitCents<0?"s08-profit-negative":profitCents>0?"s08-profit-positive":"s08-profit-neutral");
         tr.append(td);
       });
-      target.append(tr);
+      bodies[group].append(tr);
     }
+    jlQuoteFinishSections(bodies,d.lines,fmtQuote,false);
     returnFocus=trigger;
     viewer.hidden=false;
     setS08ClientMode(true);
