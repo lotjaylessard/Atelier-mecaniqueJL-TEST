@@ -15613,7 +15613,18 @@ async function jlAppointmentPersist(cancel){
 }
 
 function jlWoFollowupsFor(date){return jlScheduleVisibility.work?WORKORDERS.filter(w=>w.status==="en_cours"&&!woLinkedInvoice(w)&&["attente_pieces","attente_client"].includes(w.operationStatus)&&w.operationFollowupDate===date):[];}
-function jlWoFollowupButton(wo,cls){const el=document.createElement("button");el.type="button";el.className=cls;const [label,color]=JL_WO_OPERATIONS[wo.operationStatus];el.textContent="↻ "+label+" · "+(wo.clientName||wo.number);el.title=[wo.number,wo.vehicleLabel,wo.operationWaitReason].filter(Boolean).join(" · ");el.style.cssText="border-left:3px solid "+color+";color:inherit;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";el.addEventListener("click",()=>openWorkOrderFromDashboard(wo.id));return el;}
+function jlWoFollowupButton(wo,cls){
+ const el=document.createElement("button");el.type="button";el.className=cls;
+ const [label,color]=JL_WO_OPERATIONS[wo.operationStatus];
+ const compact=cls==="jl-schedule-mini"||cls==="jl-calendar-day-note";
+ const title=document.createElement("span");title.textContent="↻ "+label+" · "+(wo.clientName||wo.number);
+ title.style.cssText="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";el.append(title);
+ const reason=String(wo.operationWaitReason||"").trim();
+ if(reason){const sub=document.createElement("span");sub.textContent=reason;sub.style.cssText="display:block;margin-top:2px;font-size:0.92em;font-weight:400;opacity:.85;"+(compact?"overflow:hidden;text-overflow:ellipsis;white-space:nowrap":"white-space:pre-wrap;overflow-wrap:anywhere");el.append(sub);}
+ el.title=[wo.number,wo.vehicleLabel,reason].filter(Boolean).join(" · ");
+ el.style.cssText="display:block;border-left:3px solid "+color+";color:inherit;text-align:left;max-width:100%;min-width:0;overflow:hidden;"+(compact?"":"width:100%;white-space:normal");
+ el.addEventListener("click",()=>openWorkOrderFromDashboard(wo.id));return el;
+}
 function jlScheduleDayRender(){
   const panel=document.getElementById("jlScheduleDayPanel");
   if(!panel||panel.hidden||!jlScheduleSelected)return;
