@@ -10204,7 +10204,8 @@ const invoice = {
   number: btToInvoiceNumber(wo.number),
   workOrderNumber: wo.number,
   customer: wo.clientName,
-  vehicle: jlWoVehicleLabel(wo),
+  // La RPC valide le libellé historique exact du BT confirmé, pas le libellé dynamique de la fiche.
+  vehicle: wo.vehicleLabel,
   vehicleKm: currentKm || null,
   date: new Date().toLocaleDateString("fr-CA"),
   items: [],
