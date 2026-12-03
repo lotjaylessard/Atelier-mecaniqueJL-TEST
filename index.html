@@ -3961,11 +3961,17 @@ function initWorkOrderAttachments(wo){
       const safeWO      = sanitize(wo.number);
 
       
+      // Le nom original reste dans les métadonnées; la clé Storage est ASCII.
+      const dot = file.name.lastIndexOf(".");
+      const hasExtension = dot > 0 && /^[a-zA-Z0-9]{1,16}$/.test(file.name.slice(dot + 1));
+      const stem = sanitize(hasExtension ? file.name.slice(0, dot) : file.name).slice(0, 120) || "fichier";
+      const safeFileName = stem + (hasExtension ? "." + file.name.slice(dot + 1).toLowerCase() : "");
+
 const filePath =
   `${SUPABASE_USER.id}/clients/${safeClient}/` +
   `${safeVehicle}/` +
   `${safeWO}/` +
-  `${Date.now()}-${file.name}`;
+  `${Date.now()}-${crypto.randomUUID()}-${safeFileName}`;
 
 
       const { error } = await sb.storage
@@ -3974,7 +3980,7 @@ const filePath =
 
       if (error){
         console.error("Upload error:", error);
-        alert("Erreur upload fichier");
+        alert("Impossible d’ajouter le fichier : " + (error.message || "erreur de stockage inconnue") + ".");
         continue;
       }
 
