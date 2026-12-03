@@ -19402,6 +19402,20 @@ function jlPrintGarageName(){
   return escapeHTML(String(SETTINGS.garageName||"").trim()||"Garage");
 }
 
+// Reserve the print header/footer on every physical page, not just the document edges.
+function jlPrintPageLayoutCSS(){
+  return '@media print{@page{size:letter;margin:26mm 14mm 24mm}'+
+    '.jl-print-body{padding-top:0!important;padding-bottom:0!important;position:static!important}'+
+    '.jl-print-header{top:-12mm!important;bottom:auto!important;height:8mm;box-sizing:border-box}'+
+    '.jl-print-footer{bottom:-10mm!important;top:auto!important;height:7mm;box-sizing:border-box}'+
+    '.jl-print-header>span:first-child,.jl-print-footer>span:first-child{min-width:0;max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '.jl-print-body thead{display:table-header-group}.jl-print-body tr{break-inside:avoid;page-break-inside:avoid}'+
+    '.jl-print-body h2,.jl-print-body h3,.jl-print-body h4{break-after:avoid-page;page-break-after:avoid}'+
+    '.jl-quote-subtotal,.s08-view-total{break-inside:avoid;page-break-inside:avoid}'+
+    '.jl-quote-subtotal{break-before:avoid-page}.s08-view-total{break-after:avoid-page}'+
+    '.s08-viewer-details{break-inside:avoid;page-break-inside:avoid}}';
+}
+
 function printInvoice(){
 
   const content = document.getElementById("invoiceEditContent");
@@ -19768,6 +19782,7 @@ clone.querySelectorAll("h3").forEach(h=>{
 .jl-print-body .jl-invoice-actions{margin-top:10px!important;padding-top:5px;border-top:1px solid #ddd}
 .jl-print-body .jl-invoice-actions .muted{font-size:10px!important}
 .jl-print-body #s07InvoiceAutosaveStatus{display:none!important}
+${jlPrintPageLayoutCSS()}
 
       </style>
     </head>
@@ -21366,6 +21381,7 @@ if (window.garageSupabase) {
       'th:nth-child(n+3),td:nth-child(n+3){text-align:right}tr{break-inside:avoid}.jl-quote-section h4{margin:12px 0 5px;font-size:12px}.jl-quote-subtotal{text-align:right;margin:5px 0 10px;font-size:11px}'+
       '.s08-view-total{text-align:right;font-size:16px;font-weight:700;margin:12px 0 5px}'+
       '.muted{color:#555;font-size:10px}button{display:none}'+
+      jlPrintPageLayoutCSS()+
       '</style></head><body>'+
       '<header class="jl-print-header"><span>'+jlPrintGarageName()+'</span><span class="jl-print-kind">Soumission</span></header>'+
       '<main class="jl-print-body">'+noScripts+'</main>'+
