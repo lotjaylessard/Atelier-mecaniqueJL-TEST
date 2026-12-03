@@ -3242,7 +3242,7 @@ window.jlShowSuccess=function(message){
       <div class="card">
         <div class="module-search-toolbar">
           <input id="historySearch" type="search" aria-label="Rechercher dans l'historique"
-            placeholder="🔎 Rechercher : numéro, client, véhicule, description, VIN, plaque..." />
+            placeholder="🔎 Rechercher : date (2025, 2025-06, 2025-06-15), numéro, client, véhicule..." />
           <select id="filterClient" aria-label="Filtrer l'historique par client">
             <option value="">Tous les clients</option>
           </select>
@@ -3257,7 +3257,7 @@ window.jlShowSuccess=function(message){
         <div class="s08-quotes-table" role="region" aria-label="Historique des soumissions" style="overflow-x:auto">
           <table id="historyQuoteTable" style="width:100%">
             <thead><tr>
-              <th># Soumission</th><th>Date</th><th>Client</th><th>Véhicule</th><th>Montant estimé</th><th>Statut</th>
+              <th data-module-sort="number" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','number')"># Soumission <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-module-sort="date" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','date')">Date <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-module-sort="client" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','client')">Client <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-module-sort="vehicle" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','vehicle')">Véhicule <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-module-sort="total" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','total')">Montant estimé <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th><th data-module-sort="status" aria-sort="none"><button type="button" class="module-sort-button" onclick="setHistorySort('quote','status')">Statut <span class="module-sort-arrow" aria-hidden="true">↕</span></button></th>
             </tr></thead>
             <tbody><tr><td colspan="6" class="muted">Chargement…</td></tr></tbody>
           </table>
@@ -4944,6 +4944,7 @@ function showPage(id){
     $("filterClient").onchange = () => {
       renderHistoryTable();
       renderHistoryWOTable();
+      jlHistoryRenderQuotes();
     };
   }
 
@@ -4951,6 +4952,7 @@ function showPage(id){
     $("filterVehicle").onchange = () => {
       renderHistoryTable();
       renderHistoryWOTable();
+      jlHistoryRenderQuotes();
     };
   }
 
@@ -14589,10 +14591,12 @@ partPickerFilter.onchange = renderPartPicker;
   
 /* S05-F06 : tris de l'historique en lecture seule. */
 const S05_HISTORY_SORT = {
+  quote: {key:"date",direction:"desc"},
   wo: {key:"date",direction:"desc"},
   invoice: {key:"date",direction:"desc"}
 };
 const S05_HISTORY_KEYS = {
+  quote:["number","date","client","vehicle","total","status"],
   wo:["number","date","client","vehicle","km","status","total"],
   invoice:["number","date","client","vehicle","total","profit"]
 };
@@ -14601,10 +14605,31 @@ function setHistorySort(type,key){
   const state=S05_HISTORY_SORT[type];
   if(state.key===key)state.direction=state.direction==="asc"?"desc":"asc";
   else{state.key=key;state.direction=["number","date","total","km","profit"].includes(key)?"desc":"asc";}
-  if(type==="wo")renderHistoryWOTable();else renderHistoryTable();
+  if(type==="wo")renderHistoryWOTable();else if(type==="quote")jlHistoryRenderQuotes();else renderHistoryTable();
 }
-function historySearchMatches(values){
-  return moduleMatchesSearch(values,$("historySearch")?.value||"");
+// Une recherche de date porte sur la date affichée du document, pas son numéro ou le modèle du véhicule.
+function jlHistoryDateISO(value){
+ const s=String(value??"").trim();
+ const iso=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?=$|[T\s])/);
+ const fr=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?=$|[T\s])/);
+ if(!iso&&!fr)return "";
+ const [y,m,d]=iso?[iso[1],iso[2],iso[3]]:[fr[3],fr[2],fr[1]];
+ const year=Number(y),month=Number(m),day=Number(d);
+ if(month<1||month>12||day<1||day>new Date(Date.UTC(year,month,0)).getUTCDate())return "";
+ return y+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0");
+}
+function jlHistoryDateQuery(value){
+ const s=String(value??"").trim();
+ if(/^\d{4}$/.test(s))return s;
+ const month=s.match(/^(\d{4})[-/](\d{1,2})$/);
+ if(month&&Number(month[2])>=1&&Number(month[2])<=12)return month[1]+"-"+month[2].padStart(2,"0");
+ if(/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)||/^\d{1,2}[/-]\d{1,2}[/-]\d{4}$/.test(s))return jlHistoryDateISO(s)||"INVALID_DATE";
+ return null;
+}
+function historySearchMatches(values,date,query=$("historySearch")?.value||""){
+ const wanted=jlHistoryDateQuery(query);
+ if(wanted!==null)return jlHistoryDateISO(date).startsWith(wanted);
+ return moduleMatchesSearch(values,query);
 }
 function historyWOFields(wo){
   const client=CLIENTS.find(c=>String(c.id)===String(wo.clientId)||c.name===wo.clientName);
@@ -14652,7 +14677,7 @@ function historyInvoiceValue(inv,key){
 var jlHistoryPages;
 function jlHistoryVisible(key,rows,render){
   const states=jlHistoryPages||(jlHistoryPages={});
-  const signature=JSON.stringify([$("historySearch")?.value||"",$("filterClient")?.value||"",$("filterVehicle")?.value||"",key==="quote"?null:S05_HISTORY_SORT[key]]);
+  const signature=JSON.stringify([$("historySearch")?.value||"",$("filterClient")?.value||"",$("filterVehicle")?.value||"",S05_HISTORY_SORT[key]]);
   let state=states[key];
   if(!state||state.signature!==signature)state=states[key]={signature,limit:20};
   const table=$(key==="quote"?"historyQuoteTable":key==="wo"?"historyWOTable":"historyTable");
@@ -14697,7 +14722,7 @@ function renderHistoryTable(){
     if(inv.status!=="paid"||inv.archived!==true)return false;
     if(filterClient&&inv.customer!==filterClient)return false;
     if(filterVehicle&&inv.vehicle!==filterVehicle)return false;
-    return historySearchMatches(historyInvoiceFields(inv));
+    return historySearchMatches(historyInvoiceFields(inv),inv.date);
   });
   const sorting=S05_HISTORY_SORT.invoice;
   const sorted=moduleSortRows(filtered,sorting.key,sorting.direction,historyInvoiceValue);
@@ -14836,7 +14861,7 @@ const filtered=workorders.filter(wo => {
   if(!isWorkOrderArchivedInHistory(wo))return false;
   if(filterClient&&wo.clientName!==filterClient)return false;
   if(filterVehicle&&wo.vehicleLabel!==filterVehicle)return false;
-  return historySearchMatches(historyWOFields(wo));
+  return historySearchMatches(historyWOFields(wo),wo.date);
 });
 const sort=S05_HISTORY_SORT.wo;
 const sorted=moduleSortRows(filtered,sort.key,sort.direction,historyWOValue);
@@ -22157,15 +22182,37 @@ if (window.garageSupabase) {
 
 /* S10 TEST — Historique des soumissions : lecture seule, isolé du flux BT/factures. */
 let jlHistoryQuotes=[],jlHistoryQuotesLoaded=false,jlHistoryQuotesRequest=0;
+function jlHistoryQuoteStatus(q){
+ const statuses={draft:"Brouillon",sent:"Envoyée",converted:"Convertie",declined:"Refusée",expired:"Expirée"};
+ return q.status==="converted"&&jlQuoteArchived(q)?"Terminée — payée":q.status==="sent"&&q.content?.approvalConfirmedAt?"Approuvée":(statuses[q.status]||q.status||"");
+}
+function jlHistoryQuoteValue(q,key){
+ const d=q.content||{};
+ switch(key){
+ case "number":return String(q.quote_number||"");
+ case "date":return jlHistoryDateISO(q.created_at)||null;
+ case "client":return String(d.clientName||"");
+ case "vehicle":return String(d.vehicleLabel||"");
+ case "total":return d.totalCents==null||!Number.isFinite(Number(d.totalCents))?null:Number(d.totalCents);
+ case "status":return jlHistoryQuoteStatus(q);
+ default:return "";
+ }
+}
 function jlHistoryRenderQuotes(){
   const table=document.querySelector("#historyQuoteTable tbody");
   const count=document.getElementById("historyQuoteResultCount");
   if(!table||!count)return;
   table.replaceChildren();
-  const search=String(document.getElementById("historySearch")?.value||"").toLocaleLowerCase("fr");
-  const rows=jlHistoryQuotes.filter(jlQuoteArchived).filter(q=>
-    [q.quote_number,q.content?.clientName,q.content?.vehicleLabel,q.content?.description,q.status]
-      .join(" ").toLocaleLowerCase("fr").includes(search));
+  const filterClient=$("filterClient")?.value||"",filterVehicle=$("filterVehicle")?.value||"";
+  const filtered=jlHistoryQuotes.filter(jlQuoteArchived).filter(q=>{
+    const d=q.content||{};
+    if(filterClient&&d.clientName!==filterClient)return false;
+    if(filterVehicle&&d.vehicleLabel!==filterVehicle)return false;
+    return historySearchMatches([q.quote_number,q.created_at,d.clientName,d.vehicleLabel,d.description,jlHistoryQuoteStatus(q),d.vin,d.plate],q.created_at);
+  });
+  const sorting=S05_HISTORY_SORT.quote;
+  const rows=moduleSortRows(filtered,sorting.key,sorting.direction,jlHistoryQuoteValue);
+  moduleRenderSortHeaders($("historyQuoteTable"),sorting.key,sorting.direction);
   count.textContent=jlHistoryQuotesLoaded
     ?rows.length+" soumission"+(rows.length===1?"":"s")+" archivée"+(rows.length===1?"":"s")
     :"Historique non vérifié — connexion requise.";
@@ -22176,10 +22223,9 @@ function jlHistoryRenderQuotes(){
     td.textContent=jlHistoryQuotesLoaded?"Aucune soumission correspondante.":"Lecture non confirmée.";
     tr.append(td);table.append(tr);return;
   }
-  const statuses={draft:"Brouillon",sent:"Envoyée",converted:"Convertie",declined:"Refusée",expired:"Expirée"};
   for(const q of visible){
     const d=q.content||{},tr=document.createElement("tr");
-    const label=q.status==="converted"&&jlQuoteArchived(q)?"Terminée — payée":q.status==="sent"&&d.approvalConfirmedAt?"Approuvée":(statuses[q.status]||q.status);
+    const label=jlHistoryQuoteStatus(q);
     const total=Number(d.totalCents);
     const amount=Number.isFinite(total)?(total/100).toLocaleString("fr-CA",{minimumFractionDigits:2,maximumFractionDigits:2})+" $":"—";
     for(const value of [q.quote_number,String(q.created_at||"").slice(0,10),
