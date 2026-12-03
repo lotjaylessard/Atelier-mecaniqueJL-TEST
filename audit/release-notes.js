@@ -2,6 +2,8 @@
 (function(){
 "use strict";
 const releases=[
+{version:"1.12.1",date:"2026-12-02",title:"Correction de fermeture des bons de travail",items:["Correction de la génération des factures lorsque le libellé du véhicule a changé.","Conservation des validations de sécurité et des données existantes."]},
+{version:"1.12.0",date:"2026-12-02",title:"Fiches clients, véhicules et notes",items:["Fiches clients et véhicules à trois onglets : informations, rentabilité et historiques uniformisés.","Historiques compacts, statuts de factures en couleur et indicateurs de rentabilité facultatifs.","Notes repensées : titres, épinglage, archives, listes de tâches, échéances et rappels sur le Dashboard.","Catégories de notes personnalisables par garage, affichage liste ou cartes et importation sans écraser les notes existantes."]},
 {version:"1.11.0",date:"2026-12-02",title:"Planification des bons de travail",items:["Planifier, déplacer ou annuler un rendez-vous directement depuis un bon de travail.","Affichage dans Horaire et Dashboard, calendrier de date et avertissement de chevauchement.","Rendez-vous unique partagé avec la soumission liée."]},
 {version:"1.10.2",date:"2026-12-02",title:"Correction des forfaits personnalisés",items:["Modification du coûtant des pièces et services dans les forfaits.","Quantité ou heures à zéro autorisées dans le catalogue, sans ajout de lignes à zéro aux documents.","Le coûtant des services demeure propre au catalogue; avertissement avant transfert."]},
 {version:"1.10.1",date:"2026-12-01",title:"Catalogue et impression des soumissions",items:["Présentation uniformisée des pièces, services et forfaits.","Retrait de la planification interne des soumissions imprimées et PDF, sans modification de la planification dans le logiciel."]},
