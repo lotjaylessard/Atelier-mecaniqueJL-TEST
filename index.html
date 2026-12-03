@@ -9584,7 +9584,7 @@ function jlFutureMount(host,clientId,vehicleId,woId=""){
   const dateMode=el("select");dateMode.setAttribute("aria-label","Précision de la date cible");dateMode.style.cssText="width:100%;min-width:0;box-sizing:border-box";
   for(const [value,label] of [["day","Date précise"],["month","Mois seulement"]])dateMode.add(new Option(label,value));
   const dateLabel=el("label","Date cible (facultatif)");dateLabel.style.cssText="min-width:0;width:100%";
-  const dateInput=el("input");dateInput.type="date";dateInput.style.cssText="width:100%;box-sizing:border-box";dateInput.setAttribute("aria-label","Date cible, ouvrir le calendrier");dateInput.addEventListener("click",()=>{if(typeof dateInput.showPicker==="function"){try{dateInput.showPicker();}catch(_error){/* calendrier natif disponible */}}});fields.date=dateInput;
+  const dateInput=el("input");dateInput.type="date";dateInput.style.cssText="width:100%;box-sizing:border-box";dateInput.setAttribute("aria-label","Date cible, ouvrir le calendrier");fields.date=dateInput;
   dateLabel.append(dateInput);dateBox.append(dateLabel,dateMode);
   const monthBox=el("div");monthBox.style.cssText="display:flex;gap:6px;align-items:center;flex:1;min-width:160px";
   const monthSelect=el("select");monthSelect.setAttribute("aria-label","Mois cible");monthSelect.add(new Option("Mois",""));
@@ -9852,7 +9852,7 @@ function jlWoSetOperation(wo,status,fields={}){
   if(Object.hasOwn(fields,"date"))wo.operationFollowupDate=/^\d{4}-\d{2}-\d{2}$/.test(fields.date)?fields.date:"";
  }else{delete wo.operationWaitReason;delete wo.operationFollowupDate;}
  try{saveWorkOrders();}catch(e){for(const k of Object.keys(old)){if(old[k]===undefined)delete wo[k];else wo[k]=old[k];}return false;}
- renderWorkOrders();return true;
+ renderWorkOrders();jlScheduleRender();jlCalendarRender();jlDayAgendaRender();return true;
 }
 function jlWoOperationMount(host,wo,appointment){
  host.querySelector("#jlWoOperationControl")?.remove();host.querySelector("#jlWoOperationWait")?.remove();
@@ -15523,7 +15523,7 @@ function jlAppointmentDialog(){
  });
  const dateInput=box.querySelector("#jlAppointmentDate");
  const openDatePicker=()=>{if(typeof dateInput.showPicker==="function"){try{dateInput.showPicker();return;}catch(_error){/* Native fallback */}}dateInput.focus();};
- dateInput.addEventListener("click",openDatePicker);
+ 
  box.querySelector("#jlAppointmentDatePicker").addEventListener("click",event=>{event.preventDefault();openDatePicker();});
  for(const id of ["jlAppointmentDate","jlAppointmentTime","jlAppointmentDuration"]){box.querySelector("#"+id).addEventListener("change",()=>void jlAppointmentCheckConflicts(box));}
  box.querySelector("#jlAppointmentSave").addEventListener("click",()=>void jlAppointmentPersist(false));
@@ -15612,6 +15612,8 @@ async function jlAppointmentPersist(cancel){
  finally{jlAppointmentBusy=false;buttons.forEach(b=>b.disabled=false);}
 }
 
+function jlWoFollowupsFor(date){return jlScheduleVisibility.work?WORKORDERS.filter(w=>w.status==="en_cours"&&!woLinkedInvoice(w)&&["attente_pieces","attente_client"].includes(w.operationStatus)&&w.operationFollowupDate===date):[];}
+function jlWoFollowupButton(wo,cls){const el=document.createElement("button");el.type="button";el.className=cls;const [label,color]=JL_WO_OPERATIONS[wo.operationStatus];el.textContent="↻ "+label+" · "+(wo.clientName||wo.number);el.title=[wo.number,wo.vehicleLabel,wo.operationWaitReason].filter(Boolean).join(" · ");el.style.cssText="border-left:3px solid "+color+";color:inherit;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";el.addEventListener("click",()=>openWorkOrderFromDashboard(wo.id));return el;}
 function jlScheduleDayRender(){
   const panel=document.getElementById("jlScheduleDayPanel");
   if(!panel||panel.hidden||!jlScheduleSelected)return;
@@ -15642,6 +15644,7 @@ function jlScheduleDayRender(){
     quote.textContent=jlQuoteLinkedWorkOrder(q)?"Bon de travail":"Soumission";quote.addEventListener("click",()=>jlAppointmentTarget(q));
     if(jlQuoteCompleted(q)){link.disabled=true;actions.append(quote);entry.style.opacity=".7";}else actions.append(edit,quote);entry.append(link,actions);jobs.append(entry);
   }
+  for(const wo of jlWoFollowupsFor(date))jobs.append(jlWoFollowupButton(wo,"jl-schedule-full-item"));
   if(!jobs.childElementCount)jlScheduleText(jobs,jlScheduleLoaded?
     "Aucun travail planifié.":"Travaux en cours de chargement.");
   for(const e of jlScheduleEventsFor(date).filter(e=>jlScheduleVisibility[e.visibility==="private"?"private":"workshop"])){
@@ -15735,11 +15738,12 @@ function jlScheduleRender(){
     // Autres mois : au plus trois aperçus, selon le comportement convenu.
     const previewLimit=slots===42?2:3;
     const visibleJobs=jobs.slice(0,previewLimit);
-    const visibleEvents=events.slice(0,Math.max(0,previewLimit-visibleJobs.length));
-    const visibleFamily=family.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleEvents.length));
-    const visibleMicrosoft=microsoft.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleEvents.length-visibleFamily.length));
-    const visibleGoogle=google.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length));
-    const visibleNotes=notes.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length));
+    const followups=jlWoFollowupsFor(date),visibleFollowups=followups.slice(0,Math.max(0,previewLimit-visibleJobs.length));
+    const visibleEvents=events.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleFollowups.length));
+    const visibleFamily=family.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleFollowups.length-visibleEvents.length));
+    const visibleMicrosoft=microsoft.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length));
+    const visibleGoogle=google.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length));
+    const visibleNotes=notes.slice(0,Math.max(0,previewLimit-visibleJobs.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length));
     for(const q of visibleJobs){
       const el=document.createElement("button");el.type="button";
       el.className="jl-schedule-mini work";
@@ -15749,6 +15753,7 @@ function jlScheduleRender(){
       jlScheduleDragBind(el,q);
       el.addEventListener("click",()=>jlAppointmentOpen(q));cell.append(el);
     }
+    for(const wo of visibleFollowups)cell.append(jlWoFollowupButton(wo,"jl-schedule-mini"));
     for(const event of visibleEvents){
       const el=document.createElement("div");el.className="jl-schedule-mini "+
         (event.visibility==="private"?"private":"workshop");
@@ -15777,7 +15782,7 @@ function jlScheduleRender(){
       el.textContent="📝 "+jlCalendarNoteLabel(note);
       el.title=String(note.note_text||"");cell.append(el);
     }
-    const extra=jobs.length+notes.length+events.length+family.length+microsoft.length+google.length-visibleJobs.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
+    const extra=followups.length-visibleFollowups.length+jobs.length+notes.length+events.length+family.length+microsoft.length+google.length-visibleJobs.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
     if(extra>0){
       const more=document.createElement("button");more.type="button";
       more.className="jl-schedule-more";more.textContent="+"+extra+" autre"+(extra>1?"s":"");
@@ -16583,7 +16588,8 @@ function jlDayAgendaRender(){
   appointments.replaceChildren();
   const quotes=(jlScheduleVisibility.work?[...jlCalendarQuotes,...jlStandaloneBookings()]:[]).filter(q=>q.content?.appointment?.date===date)
     .sort((a,b)=>String(a.content.appointment.time||"").localeCompare(String(b.content.appointment.time||"")));
-  if(!quotes.length){
+  const followups=jlWoFollowupsFor(date);
+  if(!quotes.length&&!followups.length){
     const empty=document.createElement("span");empty.className="muted";
     empty.textContent="Aucun travail prévu.";appointments.append(empty);
   }
@@ -16617,6 +16623,7 @@ function jlDayAgendaRender(){
     quote.textContent=jlQuoteLinkedWorkOrder(q)?"Bon de travail":"Soumission";quote.addEventListener("click",()=>jlAppointmentTarget(q));
     if(jlQuoteCompleted(q))actions.append(quote);else actions.append(edit,quote);row.append(time,open,actions);appointments.append(row);
   }
+  for(const wo of followups)appointments.append(jlWoFollowupButton(wo,"jl-day-note-item"));
   const events=document.getElementById("jlDayAgendaEvents");events.replaceChildren();
   for(const e of jlCalendarEventsFor(date)){
     const item=document.createElement("div");
@@ -16768,11 +16775,12 @@ function jlCalendarRender(){
     const dayGoogle=jlCalendarGoogleFor(key);
     // Trois aperçus maximum : travaux prioritaires, puis événements et notes.
     const visibleAppointments=appointments.slice(0,3);
-    const visibleEvents=dayEvents.slice(0,Math.max(0,3-visibleAppointments.length));
-    const visibleFamily=dayFamily.slice(0,Math.max(0,3-visibleAppointments.length-visibleEvents.length));
-    const visibleMicrosoft=dayMicrosoft.slice(0,Math.max(0,3-visibleAppointments.length-visibleEvents.length-visibleFamily.length));
-    const visibleGoogle=dayGoogle.slice(0,Math.max(0,3-visibleAppointments.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length));
-    const visibleNotes=dayNotes.slice(0,Math.max(0,3-visibleAppointments.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length));
+    const followups=jlWoFollowupsFor(key),visibleFollowups=followups.slice(0,Math.max(0,3-visibleAppointments.length));
+    const visibleEvents=dayEvents.slice(0,Math.max(0,3-visibleAppointments.length-visibleFollowups.length));
+    const visibleFamily=dayFamily.slice(0,Math.max(0,3-visibleAppointments.length-visibleFollowups.length-visibleEvents.length));
+    const visibleMicrosoft=dayMicrosoft.slice(0,Math.max(0,3-visibleAppointments.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length));
+    const visibleGoogle=dayGoogle.slice(0,Math.max(0,3-visibleAppointments.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length));
+    const visibleNotes=dayNotes.slice(0,Math.max(0,3-visibleAppointments.length-visibleFollowups.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length));
     for(const q of visibleAppointments){
       const event=document.createElement("button");
       event.type="button";event.className="jl-calendar-appointment";
@@ -16799,6 +16807,7 @@ function jlCalendarRender(){
       event.addEventListener("click",()=>jlAppointmentOpen(q));
       day.append(event);
     }
+    for(const wo of visibleFollowups)day.append(jlWoFollowupButton(wo,"jl-calendar-day-note"));
     for(const event of visibleEvents){
       const item=document.createElement("div");
       item.className="jl-calendar-day-event"+(event.visibility==="private"?" private":"");
@@ -16827,7 +16836,7 @@ function jlCalendarRender(){
       note.textContent="📝 "+jlCalendarNoteLabel(n).slice(0,90);
       note.title=String(n.note_text||"");day.append(note);
     }
-    const hiddenCount=appointments.length+dayNotes.length+dayEvents.length+dayFamily.length+dayMicrosoft.length+dayGoogle.length-visibleAppointments.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
+    const hiddenCount=followups.length-visibleFollowups.length+appointments.length+dayNotes.length+dayEvents.length+dayFamily.length+dayMicrosoft.length+dayGoogle.length-visibleAppointments.length-visibleNotes.length-visibleEvents.length-visibleFamily.length-visibleMicrosoft.length-visibleGoogle.length;
     if(hiddenCount>0){
       const more=document.createElement("button");
       more.type="button";more.className="jl-calendar-day-more";
@@ -18938,7 +18947,7 @@ function initNotesModule(){
  $("noteArchiveFilter").onclick=()=>{JL_NOTE_ARCHIVES=!JL_NOTE_ARCHIVES;JL_NOTE_FILTER="";renderNotes();};
  $("jlNoteCategories").onclick=e=>{const b=e.target.closest("[data-note-cat-choice]");if(b){JL_NOTE_CATEGORY=b.dataset.noteCatChoice;jlNoteRenderCategories();}};
  $("jlNoteChecklist").onchange=jlNoteMode;$("jlNoteDue").onchange=jlNoteTimeUI;$("jlNoteDue").oninput=jlNoteTimeUI;$("jlNoteTime").onclick=()=>{try{$("jlNoteTime").showPicker?.();}catch(_error){}};
- $("jlNoteDue").addEventListener("click",()=>{const field=$("jlNoteDue");if(typeof field.showPicker==="function"){try{field.showPicker();}catch(_error){/* Le calendrier natif reste accessible. */}}});
+ 
  $("jlNoteClose").onclick=$("jlNoteCancel").onclick=()=>$("jlNoteDialog").close();
  $("jlNoteForm").onsubmit=e=>{e.preventDefault();jlNoteSubmit();};
  $("notesList").onclick=e=>{
@@ -21457,11 +21466,7 @@ if (window.garageSupabase) {
   // Si showPicker est absent ou bloqué, le champ date natif reste utilisable.
   const scheduleDate=get("s08ScheduleDate"),scheduleTime=get("s08ScheduleTime");
   const scheduleDuration=get("s08ScheduleDuration");
-  scheduleDate?.addEventListener("click",()=>{
-    if(typeof scheduleDate.showPicker==="function"){
-      try{scheduleDate.showPicker();}catch(_error){/* navigateur ou contexte non compatible */}
-    }
-  });
+  
   function s09PreviewSchedule(){
     const date=scheduleDate.value,time=scheduleTime.value,duration=Number(scheduleDuration.value);
     const label=get("s09ScheduleSummary");
@@ -22446,5 +22451,8 @@ for(const page of ["page-suppliers","page-settings","page-quotes","page-workorde
 }
 </script>
 <script>window.jlGetAppearanceContext=()=>({user:SUPABASE_USER?.id||"",garage:ACTIVE_GARAGE_ID||""});</script>
+<script>
+(function(){const style=document.createElement("style");style.textContent='input[type="date"],input[type="month"]{cursor:pointer} input[type="date"]::-webkit-calendar-picker-indicator,input[type="month"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}';document.head.append(style);document.addEventListener("click",event=>{const field=event.target.closest?.('input[type="date"],input[type="month"]');if(!field||field.disabled||field.readOnly||typeof field.showPicker!=="function")return;try{field.showPicker();}catch(_error){}});})();
+</script>
 </body>
 </html>
