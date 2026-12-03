@@ -20653,6 +20653,7 @@ if (window.garageSupabase) {
           cell.style.cursor="pointer";
           cell.addEventListener("click",()=>beginInlineEdit(index,i));
           cell.addEventListener("keydown",event=>{
+            if(event.target!==cell||activeEditIndex!==-1||event.isComposing)return;
             if(event.key==="Enter"||event.key===" "){event.preventDefault();beginInlineEdit(index,i);}
           });
         }
