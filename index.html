@@ -1550,11 +1550,14 @@ button.link:hover{
 @media(max-width:650px){#s08QuoteViewer .s08-viewer-details{grid-template-columns:1fr}#s08QuoteViewer .s08-viewer-panel{padding:14px}}
 
 /* S08-F02b : sélection de catalogues en lecture seule. */
-#page-quotes .s08-catalog-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:10px 0 16px}
-#page-quotes .s08-catalog-pickers label{min-width:0;font-size:14px}
-#page-quotes .s08-catalog-pickers select{width:100%;box-sizing:border-box}
-#page-quotes .s08-catalog-pickers p{grid-column:1/-1;margin:0}
-@media(max-width:690px){#page-quotes .s08-catalog-pickers{grid-template-columns:minmax(0,1fr)}}
+#page-quotes .s08-catalog-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.25fr);gap:8px 12px;margin:8px 0 14px;align-items:end}
+#page-quotes .s08-catalog-pickers label{display:block;min-width:0;font-size:13px;margin:0}
+#page-quotes .s08-catalog-pickers select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;height:35px;padding:6px 10px}
+#page-quotes .s08-catalog-pickers .jl-quote-package-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;min-width:0}
+#page-quotes .s08-catalog-pickers #jlQuotePackageAdd{height:35px;margin:0;padding:6px 12px;white-space:nowrap}
+#page-quotes #s08LineError:empty{display:none}
+@media(max-width:900px){#page-quotes .s08-catalog-pickers{grid-template-columns:repeat(2,minmax(0,1fr))}#page-quotes .s08-catalog-pickers .jl-quote-package-picker{grid-column:1/-1}}
+@media(max-width:540px){#page-quotes .s08-catalog-pickers{grid-template-columns:minmax(0,1fr)}}
 /* S08-F02a — formulaire temporaire, indépendance complète. */
 #page-quotes #s08QuoteEditor[hidden]{display:none}
 #page-quotes .s08-editor-heading{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -2695,14 +2698,17 @@ window.jlShowSuccess=function(message){
         <label style="display:block;margin-top:10px">Travaux proposés<textarea id="s08QuoteDescription" rows="2" placeholder="Description des travaux"></textarea></label>
         <div style="display:flex;align-items:flex-start;gap:8px;margin-top:16px;"><h3 style="margin:0;flex:0 0 auto;">Pièces et main-d’œuvre</h3><details class="jl-compact-help" style="margin:0;min-width:0;"><summary class="jl-help-control" aria-label="Afficher l’aide" title="Afficher l’aide">?</summary><p class="muted">Le choix préremplit les champs ci-dessous. Clique ensuite sur « Ajouter la ligne ». Les catalogues restent inchangés.</p></details></div>
         <div class="s08-catalog-pickers">
-          <label>Pièce existante
+          <label>Pièce enregistrée
             <select id="s08CatalogPart" aria-label="Choisir une pièce enregistrée"><option value="">— Sélectionner une pièce —</option></select>
           </label>
-          <label>Service existant
+          <label>Service enregistré
             <select id="s08CatalogService" aria-label="Choisir un service enregistré"><option value="">— Sélectionner un service —</option></select>
           </label>
+          <div class="jl-quote-package-picker">
+            <label>Forfait enregistré<select id="jlQuotePackage" aria-label="Choisir un forfait"><option value="">— Choisir un forfait —</option></select></label>
+            <button type="button" class="ghost" id="jlQuotePackageAdd" title="Ajouter le forfait sélectionné" aria-label="Ajouter le forfait sélectionné">+ Ajouter</button>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><select id="jlQuotePackage" aria-label="Choisir un forfait"><option value="">— Choisir un forfait —</option></select><button type="button" class="ghost" id="jlQuotePackageAdd">+ Ajouter le forfait</button></div>
         <div class="s08-line-add">
           <label>Type<select id="s08LineType"><option value="part">Pièce</option><option value="labor">Main-d’œuvre / Service</option><option value="other">Autre</option></select></label>
           <label>Description<input id="s08LineDescription" type="text" placeholder="Pièce ou travail à effectuer"></label>
