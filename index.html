@@ -1566,6 +1566,7 @@ button.link:hover{
 #page-quotes .s08-line-add button{margin-bottom:0;white-space:nowrap}
 #page-quotes .s08-editor-lines{overflow-x:auto;max-width:100%}
 #page-quotes .s08-editor-lines table{min-width:600px}
+#s08DraftLines tr.jl-quote-group-start>td,#s08ViewLines tr.jl-quote-group-start>td{border-top:2px solid var(--border)}
 #page-quotes .s08-total{text-align:right;margin-top:14px;font-size:17px;color:var(--accent)}
 #page-quotes .s08-editor-buttons{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 @media(max-width:1000px){#page-quotes .s08-line-add{grid-template-columns:repeat(2,minmax(0,1fr))}#page-quotes .s08-line-add label:nth-child(2){grid-column:span 2}#page-quotes .s08-line-add button{grid-column:span 2}}
@@ -20608,6 +20609,12 @@ if (window.garageSupabase) {
   // Toutes les modifications restent dans le brouillon jusqu'à l'enregistrement.
   // S08 : colonnes uniformes — Qté, Coûtant, Vente, Montant, Profit, Actions.
   // Coûtant et Vente sont des prix unitaires ; Montant et Profit portent sur la quantité.
+  // Stable display order; original indices remain authoritative for edits and removal.
+  function jlQuoteGroupedLines(items){
+    const order={part:0,labor:1,other:2};
+    return (Array.isArray(items)?items:[]).map((line,index)=>({line,index,group:order[line.type]??2}))
+      .sort((a,b)=>a.group-b.group||a.index-b.index);
+  }
   let activeEditIndex=-1;
   function render(){
     activeEditIndex=-1;
@@ -20617,8 +20624,12 @@ if (window.garageSupabase) {
       td.colSpan=10;td.className="muted";td.textContent="Aucune ligne ajoutée."
       tr.append(td);tbody.append(tr);
     }
-    for(const [index,line] of lines.entries()){
+    let previousGroup=-1;
+    for(const {index,line,group} of jlQuoteGroupedLines(lines)){
       const row=document.createElement("tr"),part=line.type==="part";
+      row.dataset.quoteLineIndex=String(index);
+      if(previousGroup!==-1&&previousGroup!==group)row.classList.add("jl-quote-group-start");
+      previousGroup=group;
       const unitCost=Number(line.costCents)||0;
       const profitCents=line.amountCents-Math.round(unitCost*line.qty);
       const values=[
@@ -20655,7 +20666,7 @@ if (window.garageSupabase) {
   }
   function beginInlineEdit(index,focusedCell){
     if(activeEditIndex!==-1||saving)return;
-    const line=lines[index],row=tbody.rows[index],cells=row?.cells;
+    const line=lines[index],row=tbody.querySelector('tr[data-quote-line-index="'+index+'"]'),cells=row?.cells;
     if(!line||!cells)return;
     activeEditIndex=index;error.textContent="";
     const part=line.type==="part";
@@ -21341,7 +21352,7 @@ if (window.garageSupabase) {
       '.s08-viewer-details div span{font-size:9px;color:#555}.s08-viewer-details div strong{font-size:11px;margin-top:2px}'+
       '.s08-view-description{white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}'+
       'th,td{text-align:left;border-bottom:1px solid #ccc;padding:6px 5px;font-size:10px}th{background:#eee}'+
-      'th:nth-child(n+3),td:nth-child(n+3){text-align:right}tr{break-inside:avoid}'+
+      'th:nth-child(n+3),td:nth-child(n+3){text-align:right}tr{break-inside:avoid}.jl-quote-group-start>td{border-top:2px solid #999}'+
       '.s08-view-total{text-align:right;font-size:16px;font-weight:700;margin:12px 0 5px}'+
       '.muted{color:#555;font-size:10px}button{display:none}'+
       '</style></head><body>'+
@@ -21800,8 +21811,11 @@ if (window.garageSupabase) {
     }
     const target=get("s08ViewLines");
     target.replaceChildren();
-    for(const line of Array.isArray(d.lines)?d.lines:[]){
+    let previousGroup=-1;
+    for(const {line,group} of jlQuoteGroupedLines(d.lines)){
       const tr=document.createElement("tr");
+      if(previousGroup!==-1&&previousGroup!==group)tr.classList.add("jl-quote-group-start");
+      previousGroup=group;
       const isPart=line.type==="part";
       const qty=Number(line.qty)||0;
       const costCents=Number(line.costCents)||0;
