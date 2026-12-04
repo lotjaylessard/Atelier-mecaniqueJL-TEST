@@ -3545,7 +3545,7 @@ window.jlShowSuccess=function(message){
         <label><input type="checkbox" data-jl-dashboard="calendar" checked /> Calendrier hebdomadaire</label>
       </div>
       <div class="jl-dashboard-order-settings">
-        <div class="muted">Ordre des blocs (↑ ↓)</div>
+        <div class="muted">Ordre des blocs (↑ ↓) — synchronisé pour ce garage</div>
         <div id="jlDashboardOrderOptions" class="jl-dashboard-order-options"></div>
       </div>
     </details>
@@ -11881,7 +11881,7 @@ function initSettings(){
   });
 })();
 
-// S09 TEST : préférences strictement locales et non financières.
+// Dashboard order is garage-scoped; visibility and print options stay local.
 (function initJLPreferences(){
   const key="jl-test-personal-options-v1";
   const dashboardOrder=["calendar","unplanned","notes","monthly","workorders","invoices","quotes","overdue"];
@@ -11892,14 +11892,8 @@ function initSettings(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{};}catch(_){}
   const settings={dashboard:{...defaults.dashboard,...(saved.dashboard||{})},printPartNumber:saved.printPartNumber!==false};
-  // Ordre configurable par appareil, avec récupération des préférences existantes.
-  const savedOrder=Array.isArray(saved.dashboardOrder)?saved.dashboardOrder:[];
-  // Pour les anciens réglages, les deux nouveaux blocs prioritaires apparaissent
-  // en premier UNE fois, puis l'ordre choisi par l'utilisateur est conservé.
-  const newPriority=["calendar","unplanned"].filter(k=>!savedOrder.includes(k));
-  settings.dashboardOrder=[...new Set([
-    ...newPriority,...savedOrder.filter(k=>dashboardOrder.includes(k)),...dashboardOrder
-  ])];
+  const normalizeOrder=value=>[...new Set([...(Array.isArray(value)?value.filter(k=>dashboardOrder.includes(k)):[]),...dashboardOrder])];
+  settings.dashboardOrder=normalizeOrder(null);
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(settings));}catch(_){}};
   const applyDashboard=()=>{
     const parent=document.getElementById("jlDashboardBlocks");
@@ -11935,8 +11929,13 @@ function initSettings(){
         button.addEventListener("click",()=>{
           const next=settings.dashboardOrder.slice();
           [next[index],next[index+offset]]=[next[index+offset],next[index]];
-          settings.dashboardOrder=next;
-          save();applyDashboard();renderOrderControls();
+          if(!jlFutureContext()){alert("Synchronisation indisponible. Réessaie après le chargement du garage.");return;}
+          const previous=SETTINGS.dashboardOrder;
+          SETTINGS.dashboardOrder=normalizeOrder(next);
+          try{localStorage.setItem(STORAGE.settings,JSON.stringify(SETTINGS));}
+          catch(_){if(previous===undefined)delete SETTINGS.dashboardOrder;else SETTINGS.dashboardOrder=previous;alert("Impossible d’enregistrer l’ordre.");return;}
+          settings.dashboardOrder=SETTINGS.dashboardOrder.slice();
+          scheduleCloudSync();applyDashboard();renderOrderControls();
         });
         actions.append(button);
       }
@@ -11961,6 +11960,10 @@ function initSettings(){
   }
   document.body.classList.toggle("jl-hide-part-number-preview",!settings.printPartNumber);
   window.jlPrintShouldShowPartNumber=()=>settings.printPartNumber;
+  window.jlDashboardLoadGarageOrder=value=>{
+    settings.dashboardOrder=normalizeOrder(value);
+    applyDashboard();renderOrderControls();
+  };
   renderOrderControls();
   applyDashboard();
 })();
@@ -19210,6 +19213,8 @@ function initLinksModule() {
   if($("jlInterestRate"))$("jlInterestRate").value=SETTINGS.invoiceInterest?.annualRate??0;
   if($("jlInterestDays"))$("jlInterestDays").value=SETTINGS.invoiceInterest?.graceDays??30;
   SETTINGS.consumablesFee=saved.consumablesFee||{enabled:false,amount:0};
+  if(!Array.isArray(saved.dashboardOrder))delete SETTINGS.dashboardOrder;
+  window.jlDashboardLoadGarageOrder?.(saved.dashboardOrder);
   jlConsumablesSettingsUI();
   updateGarageNameUI();
 }
