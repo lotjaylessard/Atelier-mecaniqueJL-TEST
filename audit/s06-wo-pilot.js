@@ -228,14 +228,14 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     qs("s06State").textContent=stale?"⚠ Interrompu — à vérifier":
       r?.status==="running"?"● En cours":r?.status==="paused"?"● En pause":"● Prête";
     const another=app.rows.some(x=>x.status==="running"&&x.work_order_id!==app.woId);
-    qs("s06Start").disabled=app.busy||!!another||r?.status==="running"||r?.status==="posted";
-    qs("s06Pause").disabled=(app.busy&&!app.heartbeatBusy)||!!app.queuedAction||r?.status!=="running"||(!isV2(r)&&app.ownRunning!==r.id);
-    qs("s06End").disabled=app.busy||!!another||!r||r.status!=="paused"||
+    qs("s06Start").disabled=app.busy||!navigator.onLine||!!another||r?.status==="running"||r?.status==="posted";
+    qs("s06Pause").disabled=!navigator.onLine||(app.busy&&!app.heartbeatBusy)||!!app.queuedAction||r?.status!=="running"||(!isV2(r)&&app.ownRunning!==r.id);
+    qs("s06End").disabled=app.busy||!navigator.onLine||!!another||!r||r.status!=="paused"||
       Number(r.confirmed_ms)<=0;
     qs("s06Recover").hidden=isV2(r)||!(r?.status==="running"&&app.ownRunning!==r.id);
-    qs("s06Recover").disabled=app.busy;
+    qs("s06Recover").disabled=app.busy||!navigator.onLine;
     qs("s06Reset").hidden=!(isV2(r)&&r.status==="running")&&!(r&&(r.status==="paused"||r.status==="running")&&Number(r.confirmed_ms)>0||r?.status==="running"&&app.ownRunning===r.id);
-    qs("s06Reset").disabled=app.busy||r?.status==="running"&&app.ownRunning!==r.id;
+    qs("s06Reset").disabled=app.busy||!navigator.onLine||r?.status==="running"&&!isV2(r)&&app.ownRunning!==r.id;
     if(another)setMsg("Une autre minuterie est en cours. Ouvre son BT pour la gérer.");
     paintPendingGap();
   }
@@ -357,6 +357,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
       guarded(read);
     }
   });
+  window.addEventListener("offline",paint);
   window.addEventListener("online",()=>{
     if(app.session && !app.ownRunning)guarded(read);
   });
@@ -387,6 +388,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
           return;
         }
       }
+      if(isV2(app.session)){setMsg("Commande non confirmée : "+(e?.message||e)+". Relis la session avant de réessayer.");try{await read();}catch(_){}return;}
       warnInterrupted("Connexion ou confirmation Supabase interrompue");
       app.panel?.classList.add("s06-interrupted");
       setMsg("Action non confirmée : "+(e?.message||e)+
@@ -400,7 +402,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   async function start(){
     interruptedReason="";
     await read();
-    if(app.rows.some(x=>x.status==="running"))throw Error("Une minuterie est déjà en cours; récupère-la après 60 s si elle a été interrompue.");
+    if(app.rows.some(x=>x.status==="running"))throw Error("Une minuterie est déjà en cours. Ouvre son BT pour la gérer.");
     if(!app.session){
       app.session=await rpc("create",null,app.woId);
     }
@@ -582,6 +584,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     // serveur d'une minuterie active simplement parce que le BT est masqué.
     if(!ctx){if(app.panel){app.panel.remove();app.panel=null;}return;}
     if(app.panel?.isConnected&&app.woId===ctx.id)return;
+    if(app.busy)return;
     if(app.panel){app.panel.remove();app.panel=null;}
     if(app.woId!==ctx.id){
       // Tant qu'un autre BT tourne, le pilote garde cette session intacte;
