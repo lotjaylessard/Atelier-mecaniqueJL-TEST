@@ -141,6 +141,7 @@ function resetInactivityTimer() {
   removeWarningBanner();
 
   remainingTime = INACTIVITY_LIMIT;
+  const inactivityDeadline = Date.now() + INACTIVITY_LIMIT;
 
   inactivityTimer = setTimeout(async function attemptAutomaticLogout() {
         // Ignorer une tentative provenant d'un ancien minuteur
@@ -188,11 +189,11 @@ function resetInactivityTimer() {
   }, INACTIVITY_LIMIT);
 
   countdownInterval = setInterval(() => {
-    remainingTime = Math.max(0, remainingTime - 1000);
+    remainingTime = Math.max(0, inactivityDeadline - Date.now());
 
     const secondsLeft = Math.ceil(remainingTime / 1000);
 
-    if (remainingTime === WARNING_TIME) {
+    if (remainingTime > 0 && remainingTime <= WARNING_TIME && window.jlTimerHasActiveWork?.() !== true) {
       showWarningBanner();
     }
 
@@ -5393,7 +5394,7 @@ let cloudSyncTimer = null;
       return false;
     }
 
-    const { error } = await sb.auth.signOut();
+    const { error } = await sb.auth.signOut({ scope: "local" });
 
     if (error) {
       throw error;
