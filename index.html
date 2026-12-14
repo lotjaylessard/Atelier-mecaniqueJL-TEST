@@ -150,7 +150,7 @@ function resetInactivityTimer() {
     }
     // Une intervention active dans cet onglet reste une activité de travail.
     // Ne pas prolonger la session pour un simple brouillon abandonné.
-    if(window.jlTimerHasActiveWork?.()===true){
+    if((window.jlTimerHasActiveWork?.()===true||window.jlTimerV2HasActiveWork?.()===true)){
       resetInactivityTimer();
       return;
     }
@@ -167,7 +167,7 @@ function resetInactivityTimer() {
 
     try {
       const success = await window.attemptSafeLogout(
-        () => myGeneration === inactivityGeneration && window.jlTimerHasActiveWork?.()!==true
+        () => myGeneration === inactivityGeneration && (window.jlTimerHasActiveWork?.()!==true&&window.jlTimerV2HasActiveWork?.()!==true)
       );
 
       if (success) {
@@ -20391,9 +20391,9 @@ if (window.garageSupabase) {
 <!-- S06-F03b opt-in TEST : aucun effet hors ?s06_timer_test=1 -->
 <script src="audit/s06-live-test.js" defer></script>
 <!-- S06-F06 : interface BT simplifiee, OFF sauf ?s06_wo_pilot=1 -->
-<script src="audit/s06-wo-pilot.js?v=84f510fe" defer></script>
+<script src="audit/s06-wo-pilot.js?v=timer-v2-1" defer></script>
 <!-- S06-F07: afficheur Supabase sous Menu pour le pilote seulement -->
-<script src="audit/s06-sidebar-persistent.js?v=e378a58c" defer></script>
+<script src="audit/s06-sidebar-persistent.js?v=timer-v2-1" defer></script>
 <script src="audit/invoice-interest-preview.js?v=641b7d3a" defer></script>
 <script src="audit/vin-decoder.js?v=9c1e17ac" defer></script>
 <script src="audit/supplier-bills.js?v=619c738b" defer></script>
