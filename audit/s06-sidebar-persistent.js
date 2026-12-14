@@ -32,6 +32,8 @@
   };
   let current=null,receivedAt=0,busy=false,uid=null,garage=null,refreshAgain=false;
   let lastRenderedId=null,lastRenderedMs=0,actionPending=false;
+  let verifiedAt=0, readHealthy=false;
+  window.jlTimerV2HasActiveWork=()=>!!(isV2(current)&&current.status==="running"&&readHealthy&&navigator.onLine&&Date.now()-verifiedAt<30000);
   let pendingAction=null,pendingFrozenMs=0;
   const reconnectKey="s06-sidebar-reconnect-v1";
   const warnAfterMs=12000;
@@ -80,7 +82,7 @@
     if(details)details.hidden=false;
     delete box.dataset.pendingRestore;
     const heartbeatAt=Date.parse(current.last_heartbeat_at||"");
-    const gapMs=Number.isFinite(heartbeatAt)?Date.now()-heartbeatAt:Infinity;
+    const gapMs=Number.isFinite(heartbeatAt)?(isV2(current)?(window.jlTimerServerNow?.()??Date.now()):Date.now())-heartbeatAt:Infinity;
     const stale=!isV2(current)&&current.status==="running"&&gapMs>recoverAfterMs;
     const delayed=!isV2(current)&&current.status==="running"&&gapMs>warnAfterMs&&!stale;
     if(hint)hint.textContent=actionPending?
@@ -88,7 +90,7 @@
       delayed||stale?"Dernier temps confirmé par Supabase. Vérification de connexion en cours…":
       isV2(current)?"Chronométrage serveur; affichage indicatif.":"Temps confirmé par Supabase environ toutes les 5 s; affichage fluide indicatif.";
     box.dataset.status=stale?"paused":current.status;
-    status.textContent=actionPending?
+    status.textContent=!navigator.onLine?"⚠ Hors ligne":!readHealthy?"⚠ À vérifier":actionPending?
       (pendingAction==="pause"?"◌ Pause demandée…":
        pendingAction==="start"?"◌ Reprise demandée…":
        pendingAction==="recover"?"◌ Récupération…":"◌ Ouverture du BT…"):
@@ -98,13 +100,13 @@
     if(toggle){
       toggle.textContent=actionPending?"…":stale?"⚠":current.status==="running"?"Ⅱ":"▶";
       toggle.title=actionPending?"Enregistrement…":stale?"Récupérer":current.status==="running"?"Pause":"Reprendre";toggle.setAttribute("aria-label",toggle.title);
-      toggle.disabled=actionPending||!navigator.onLine;
+      toggle.disabled=actionPending||!navigator.onLine||!readHealthy;
     }
-    reset.hidden=false;reset.disabled=actionPending||stale||!navigator.onLine;
+    reset.hidden=false;reset.disabled=actionPending||stale||!navigator.onLine||!readHealthy;
     if(stop){
       stop.textContent="■";stop.title="Terminer";stop.setAttribute("aria-label","Terminer");
       // Impossible de terminer une session interrompue avant récupération.
-      stop.disabled=actionPending||stale||!navigator.onLine;
+      stop.disabled=actionPending||stale||!navigator.onLine||!readHealthy;
     }
     number.textContent=meta.number;
     vehicle.textContent=meta.vehicle;
@@ -147,6 +149,7 @@
   async function refresh(){
     if(busy){refreshAgain=true;return;}
     if(!navigator.onLine){
+      readHealthy=false;
       if(current){
         receivedAt=Date.now();
         paint();status.textContent="⚠ Hors ligne";
@@ -186,6 +189,7 @@
       // Priorité : session active > dernière session interrompue ou en pause.
       // Les résultats sont déjà classés updated_at décroissant côté Supabase.
       current=rows.find(r=>r.status==="running")||rows[0]||null;
+      verifiedAt=Date.now();readHealthy=true;
       receivedAt=Date.now();
       if(current){
         rememberVerified();
@@ -196,6 +200,7 @@
       }
       paint();
     }catch(_err){
+      readHealthy=false;
       // Ne pas continuer à afficher comme « en cours » un état cloud invérifiable.
       if(current){
         receivedAt=Date.now();paint();
@@ -301,7 +306,7 @@
       const stamp=Date.parse(current.last_heartbeat_at||"");
       if(Number.isFinite(stamp)&&now-stamp>=recoverAfterMs){
         status.textContent="⚠ À récupérer";
-        if(toggle){toggle.textContent="⚠";toggle.title="Récupérer";toggle.setAttribute("aria-label","Récupérer");toggle.disabled=actionPending||!navigator.onLine;}
+        if(toggle){toggle.textContent="⚠";toggle.title="Récupérer";toggle.setAttribute("aria-label","Récupérer");toggle.disabled=actionPending||!navigator.onLine||!readHealthy;}
         if(stop)stop.disabled=true;
         if(hint)hint.textContent="Interruption détectée après la veille. Vérification Supabase…";
       }else if(Number.isFinite(stamp)&&now-stamp>warnAfterMs){
