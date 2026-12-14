@@ -60,14 +60,15 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
 
 @media(max-width:560px){#s06WoPilot{grid-template-columns:1fr}#s06WoPilot .s06clock{grid-column:1;text-align:left}}`;
   document.head.append(style);
+  const isV2=r=>Number(r?.engine_version)===2;
   const app={user:null,garage:null,woId:null,session:null,rows:[],panel:null,busy:false,beat:null,displayTick:null,displayAnchor:null,ownRunning:null,lastVerified:null,heartbeatBusy:false,queuedAction:null};
   // Seule une session en cours, confirmée récemment et appartenant à cet onglet,
   // reporte la déconnexion pour inactivité. Une pause ou un brouillon ne suffit pas.
-  window.jlTimerHasActiveWork=()=>!!(app.session?.status==="running" &&
+  window.jlTimerHasActiveWork=()=>!!(app.session?.status==="running" && (isV2(app.session)?navigator.onLine:(
     app.ownRunning===app.session.id && navigator.onLine &&
     app.lastVerified?.id===app.session.id &&
     Date.now()-Date.parse(app.session.last_heartbeat_at||"")<20000 &&
-    Date.now()-Date.parse(app.session.last_heartbeat_at||"")>=0);
+    Date.now()-Date.parse(app.session.last_heartbeat_at||"")>=0)));
   // S06 : après un POST validé, conserver le rechargement de sécurité
   // et rouvrir uniquement le BT du même garage et du même compte.
   const restoreKey="s06-posted-return-v1";
@@ -157,6 +158,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   function liveTime(){
     const r=app.session;
     if(!r)return 0;
+    if(isV2(r)&&r.status==="running")return Number(r.confirmed_ms)+Math.max(0,Date.now()-Date.parse(r.last_heartbeat_at));
     // Maximum de 20 secondes affichées sans accusé serveur; ne jamais les
     // présenter comme du temps sauvegardé ni les conserver après une erreur.
     if(r.status!=="running"||app.ownRunning!==r.id||!app.displayAnchor||
@@ -175,7 +177,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   // temps sauvegardé, ni un crédit à facturer. Les horloges des appareils
   // peuvent différer; seules les opérations RPC changent confirmed_ms.
   function pendingGap(row){
-    if(!row||row.status!=="running"||!row.last_heartbeat_at)return null;
+    if(!row||isV2(row)||row.status!=="running"||!row.last_heartbeat_at)return null;
     const stamp=Date.parse(row.last_heartbeat_at);
     if(!Number.isFinite(stamp))return null;
     const gap=Math.max(0,Date.now()-stamp);
@@ -211,7 +213,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   function paint(){
     if(!app.panel)return;
     const r=app.session;
-    const isInterrupted=r?.status==="running"&&
+    const isInterrupted=!isV2(r)&&r?.status==="running"&&
       (!!interruptedReason||pendingGap(r)!==null)&&app.ownRunning!==r.id;
     app.panel.classList.toggle("s06-await-start",
       (!r||(r.status==="paused"&&Number(r.confirmed_ms)===0))&&!app.busy);
@@ -221,18 +223,18 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     if(r?.id)app.panel.dataset.sessionId=String(r.id);
     else delete app.panel.dataset.sessionId;
     qs("s06Clock").textContent=format(liveTime());
-    const stale=r?.status==="running"&&(
+    const stale=!isV2(r)&&r?.status==="running"&&(
       !!interruptedReason||pendingGap(r)!==null);
     qs("s06State").textContent=stale?"⚠ Interrompu — à vérifier":
       r?.status==="running"?"● En cours":r?.status==="paused"?"● En pause":"● Prête";
     const another=app.rows.some(x=>x.status==="running"&&x.work_order_id!==app.woId);
     qs("s06Start").disabled=app.busy||!!another||r?.status==="running"||r?.status==="posted";
-    qs("s06Pause").disabled=(app.busy&&!app.heartbeatBusy)||!!app.queuedAction||r?.status!=="running"||app.ownRunning!==r.id;
+    qs("s06Pause").disabled=(app.busy&&!app.heartbeatBusy)||!!app.queuedAction||r?.status!=="running"||(!isV2(r)&&app.ownRunning!==r.id);
     qs("s06End").disabled=app.busy||!!another||!r||r.status!=="paused"||
       Number(r.confirmed_ms)<=0;
-    qs("s06Recover").hidden=!(r?.status==="running"&&app.ownRunning!==r.id);
+    qs("s06Recover").hidden=isV2(r)||!(r?.status==="running"&&app.ownRunning!==r.id);
     qs("s06Recover").disabled=app.busy;
-    qs("s06Reset").hidden=!(r&&(r.status==="paused"||r.status==="running")&&Number(r.confirmed_ms)>0||r?.status==="running"&&app.ownRunning===r.id);
+    qs("s06Reset").hidden=!(isV2(r)&&r.status==="running")&&!(r&&(r.status==="paused"||r.status==="running")&&Number(r.confirmed_ms)>0||r?.status==="running"&&app.ownRunning===r.id);
     qs("s06Reset").disabled=app.busy||r?.status==="running"&&app.ownRunning!==r.id;
     if(another)setMsg("Une autre minuterie est en cours. Ouvre son BT pour la gérer.");
     paintPendingGap();
@@ -254,7 +256,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   async function read(){
     const c=await client();
     const {data,error}=await c.from("garage_timer_sessions")
-      .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,posted_labor_id")
+      .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,posted_labor_id,engine_version")
       .eq("user_id",app.user).order("updated_at",{ascending:false}).limit(100);
     if(error)throw Error(error.message);
     if(!Array.isArray(data)||data.some(x=>!validRow(x)))throw Error("Sessions cloud invalides.");
@@ -262,7 +264,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     const mine=data.filter(x=>x.work_order_id===app.woId&&x.status!=="posted");
     app.session=mine.find(x=>x.status==="running")||mine[0]||null;
     paint();
-    if(app.session)confirmSaved(app.session,"read");
+    if(app.session){confirmSaved(app.session,"read");if(isV2(app.session))interruptedReason="";}
     else {app.lastVerified=null;savedStatus("idle","Aucune session enregistrée pour ce BT.");}
   }
   async function rpc(action,existing,woId=null){
@@ -270,10 +272,10 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     // La RPC Supabase contrôle toujours auth.uid() et la révision côté serveur.
     const c=action==="heartbeat"&&app.user&&app.garage&&navigator.onLine&&
       window.garageSupabase?.rpc?window.garageSupabase:await client();
-    const {data,error}=await c.rpc("s06_timer_transition",{
-      p_id:existing?.id||null,p_action:action,
-      p_expected_revision:existing?Number(existing.revision):0,p_work_order_id:woId
-    });
+    const useV2=action==="start"||isV2(existing)&&["pause","reset"].includes(action);
+    const args={p_id:existing?.id||null,p_action:action,p_expected_revision:existing?Number(existing.revision):0};
+    if(!useV2)args.p_work_order_id=woId;
+    const {data,error}=await c.rpc(useV2?"jl_timer_v2_transition":"s06_timer_transition",args);
     if(error)throw Error(error.message||"Écriture Supabase non confirmée.");
     if(!validRow(data)||existing&&(data.id!==existing.id||
       Number(data.revision)!==Number(existing.revision)+1)||
@@ -407,10 +409,10 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     let res;
     try{res=await rpc("start",app.session);}
     catch(e){clearOwner();throw e;}
-    beats();setMsg("Démarrée. Temps confirmé par Supabase environ toutes les 5 secondes.");
+    if(isV2(res)){clearOwner();stopBeat();setMsg("Démarrée. Heure de départ enregistrée sur Supabase.");}else beats();
   }
   async function pause(){
-    if(!app.session||app.session.status!=="running"||app.ownRunning!==app.session.id)
+    if(!app.session||app.session.status!=="running"||(!isV2(app.session)&&app.ownRunning!==app.session.id))
       throw Error("Cette minuterie n'a pas été démarrée dans cet onglet.");
     const res=await rpc("pause",app.session);
     if(res.status!=="paused")throw Error("Pause non confirmée.");
@@ -419,7 +421,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   async function resetTimer(){
     const initial=app.session;
     if(!initial||!["paused","running"].includes(initial.status))return;
-    if(initial.status==="running"&&app.ownRunning!==initial.id)throw Error("Récupère cette minuterie avant de la supprimer.");
+    if(initial.status==="running"&&!isV2(initial)&&app.ownRunning!==initial.id)throw Error("Récupère cette minuterie avant de la supprimer.");
     if(!confirm("Supprimer le temps accumulé de cette minuterie ? Aucune ligne de main-d’œuvre déjà enregistrée ne sera modifiée."))return;
     if(initial.status==="running")await pause();
     await read();
@@ -584,7 +586,7 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
     if(app.woId!==ctx.id){
       // Tant qu'un autre BT tourne, le pilote garde cette session intacte;
       // on peut y retourner via son numéro dans le menu latéral.
-      if(app.session?.status==="running"&&app.ownRunning===app.session.id)return;
+      if(app.session?.status==="running"&&!isV2(app.session)&&app.ownRunning===app.session.id)return;
       stopBeat();app.session=null;app.rows=[];app.lastVerified=null;app.woId=ctx.id;
     }
     const el=document.createElement("section");el.id="s06WoPilot";
@@ -702,13 +704,14 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
           clearInterval(check);clearOwner();return;
         }
         const {data,error}=await c.from("garage_timer_sessions")
-          .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,posted_labor_id")
+          .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,posted_labor_id,engine_version")
           .eq("id",stored.id).eq("user_id",app.user).single();
         if(error)throw Error(error.message||"Relecture Supabase indisponible");
         if(!validRow(data)||data.work_order_id!==stored.woId||
            data.status!=="running"){
           clearInterval(check);clearOwner();return;
         }
+        if(isV2(data)){clearInterval(check);clearOwner();return;}
         const gap=Date.now()-Date.parse(data.last_heartbeat_at||"");
         if(!Number.isFinite(gap)||gap<0||gap>45000){
           // Interruption longue : aucune reprise ni facturation implicite.
@@ -744,6 +747,8 @@ border:1px solid #80bbff;border-radius:7px;display:grid;grid-template-columns:mi
   // Le BT est rendu dynamiquement ; une vérification légère suffit.
   // Pas de changement de données ni d'appel réseau hors du BT.
   const watcher=setInterval(mount,900);
+  setInterval(()=>{if(isV2(app.session))paint();},250);
+  setInterval(()=>{if(app.panel&&navigator.onLine&&!app.busy&&!app.panel.classList.contains("s06-confirming")&&(!app.session||isV2(app.session)||app.session.status!=="running"))void guarded(read);},8000);
   window.addEventListener("pagehide",stopBeat,{once:true});
   mount();
 })();
