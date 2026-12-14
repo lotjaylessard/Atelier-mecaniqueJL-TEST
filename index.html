@@ -100,7 +100,14 @@ let inactivityGeneration = 0;
 let countdownInterval;
 let remainingTime;
 
-const INACTIVITY_LIMIT = 15 * 60 * 1000;
+let INACTIVITY_LIMIT = 15 * 60 * 1000;
+window.jlSetInactivityMinutes = minutes => {
+  if (![5,10,15,30,60,120].includes(minutes)) return;
+  const next = minutes * 60 * 1000;
+  if (next === INACTIVITY_LIMIT) return;
+  INACTIVITY_LIMIT = next;
+  resetInactivityTimer();
+};
 const WARNING_TIME = 60 * 1000;         // 1 minute avant logout
 
 // 🔔 Message visuel
@@ -193,7 +200,9 @@ function resetInactivityTimer() {
 
     const secondsLeft = Math.ceil(remainingTime / 1000);
 
-    if (remainingTime > 0 && remainingTime <= WARNING_TIME && window.jlTimerHasActiveWork?.() !== true) {
+    if (window.jlTimerHasActiveWork?.() === true || window.jlTimerV2HasActiveWork?.() === true) {
+      removeWarningBanner();
+    } else if (remainingTime > 0 && remainingTime <= WARNING_TIME) {
       showWarningBanner();
     }
 
@@ -2243,6 +2252,7 @@ window.jlShowSuccess=function(message){
 <script src="audit/release-notes.js?v=1.12.3" defer></script>
 <link rel="stylesheet" href="audit/personal-appearance.css?v=1">
 <script src="audit/personal-appearance.js?v=cloud-v3" defer></script>
+<script src="audit/session-preferences.js?v=1" defer></script>
 <style id="jlMobileLayout">
 #jlMobileMenu{display:none}
 @media screen and (max-width:800px){
@@ -3418,6 +3428,15 @@ window.jlShowSuccess=function(message){
       </div>
     </details>
 
+    <details class="jl-settings-backup jl-settings-options jl-settings-fold" id="jlSessionPreferences">
+      <summary>🔒 Sécurité et session</summary>
+      <label for="jlSessionTimeout">Déconnexion automatique après inactivité</label>
+      <select id="jlSessionTimeout" disabled style="max-width:240px;display:block;margin-top:8px">
+        <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option>
+      </select>
+      <p class="muted">Avertissement une minute avant la déconnexion. La déconnexion est suspendue pendant une minuterie active.</p>
+      <div class="jl-settings-actions"><button id="jlSessionSave" type="button" disabled>Enregistrer le délai</button><span id="jlSessionStatus" role="status" aria-live="polite" class="muted"></span></div>
+    </details>
     <details class="jl-settings-backup jl-settings-options jl-settings-fold" id="jlPersonalAppearance">
       <summary>🎨 Logo et fond d’écran</summary>
       <div class="jl-personal-grid">
