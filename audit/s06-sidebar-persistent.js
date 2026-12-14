@@ -24,6 +24,7 @@
   if(stop)stop.disabled=true;
   if(!box||!status||!number||!vehicle||!desc||!time)return;
   if(hint)hint.textContent="Temps confirmé par Supabase toutes les 10 s; affichage fluide indicatif.";
+  const isV2=r=>Number(r?.engine_version)===2;
   const pad=n=>String(n).padStart(2,"0");
   const formatted=ms=>{
     const total=Math.floor(Math.max(0,Number(ms)||0)/1000);
@@ -80,12 +81,12 @@
     delete box.dataset.pendingRestore;
     const heartbeatAt=Date.parse(current.last_heartbeat_at||"");
     const gapMs=Number.isFinite(heartbeatAt)?Date.now()-heartbeatAt:Infinity;
-    const stale=current.status==="running"&&gapMs>recoverAfterMs;
-    const delayed=current.status==="running"&&gapMs>warnAfterMs&&!stale;
+    const stale=!isV2(current)&&current.status==="running"&&gapMs>recoverAfterMs;
+    const delayed=!isV2(current)&&current.status==="running"&&gapMs>warnAfterMs&&!stale;
     if(hint)hint.textContent=actionPending?
       "Commande envoyée. Confirmation de Supabase en cours…":
       delayed||stale?"Dernier temps confirmé par Supabase. Vérification de connexion en cours…":
-      "Temps confirmé par Supabase environ toutes les 5 s; affichage fluide indicatif.";
+      isV2(current)?"Chronométrage serveur; affichage indicatif.":"Temps confirmé par Supabase environ toutes les 5 s; affichage fluide indicatif.";
     box.dataset.status=stale?"paused":current.status;
     status.textContent=actionPending?
       (pendingAction==="pause"?"◌ Pause demandée…":
@@ -113,8 +114,7 @@
     // Reprendre depuis l'heure du DERNIER heartbeat, pas depuis l'heure
     // de la dernière lecture réseau. Évite le recul après un F5 à 14:05.
     // Au-delà de 12 s sans accusé, on fige et on prévient.
-    const extra=current.status==="running"&&!stale&&!delayed&&navigator.onLine?
-      Math.min(warnAfterMs,Math.max(0,gapMs)):0;
+    const extra=current.status==="running"?(isV2(current)?(Number.isFinite(gapMs)?Math.max(0,gapMs):0):(!stale&&!delayed&&navigator.onLine?Math.min(warnAfterMs,Math.max(0,gapMs)):0)):0;
     // Quand le BT actif est ouvert, recopier son affichage indicatif.
     // La session doit correspondre : aucune copie depuis un autre BT.
     const pilot=document.getElementById("s06WoPilot");
@@ -131,13 +131,13 @@
     // Le rafraîchissement réseau (toutes les 8 s) ne doit pas faire reculer
     // l'affichage indicatif pendant une session en marche. Seule la réponse
     // officielle de pause fixe la durée exacte, même si elle diffère.
-    const candidateMs=pilotSeconds!==null?pilotSeconds*1000:
+    const candidateMs=!isV2(current)&&pilotSeconds!==null?pilotSeconds*1000:
       Number(current.confirmed_ms)+extra;
     if(lastRenderedId!==String(current.id)){
       lastRenderedId=String(current.id);
       lastRenderedMs=0;
     }
-    const running=current.status==="running"&&!stale&&!delayed&&navigator.onLine;
+    const running=current.status==="running"&&(isV2(current)||(!stale&&!delayed&&navigator.onLine));
     const shownMs=actionPending&&pendingAction==="pause"?
       pendingFrozenMs:
       current.status==="running"?Math.max(lastRenderedMs,running?candidateMs:Number(current.confirmed_ms)):Number(current.confirmed_ms);
@@ -174,7 +174,7 @@
       }
       uid=auth.user.id;garage=ACTIVE_GARAGE_ID;
       const {data,error}=await client.from("garage_timer_sessions")
-        .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,updated_at")
+        .select("id,user_id,garage_id,work_order_id,status,confirmed_ms,last_heartbeat_at,revision,updated_at,engine_version")
         .eq("user_id",uid).order("updated_at",{ascending:false}).limit(100);
       if(error||!Array.isArray(data)||data.some(r=>r.user_id!==uid))
         throw Error("Lecture Supabase invalide");
@@ -277,7 +277,7 @@
   }
   toggle?.addEventListener("click",()=>{
     const stamp=Date.parse(current?.last_heartbeat_at||"");
-    const stale=current?.status==="running"&&Number.isFinite(stamp)&&
+    const stale=!isV2(current)&&current?.status==="running"&&Number.isFinite(stamp)&&
       Date.now()-stamp>recoverAfterMs;
     triggerPilotAction(stale?"recover":current?.status==="running"?"pause":"start");
   });
@@ -297,7 +297,7 @@
     const now=Date.now();
     if(now-lastWakeProbe<500)return;
     lastWakeProbe=now;
-    if(current&&current.status==="running"){
+    if(current&&!isV2(current)&&current.status==="running"){
       const stamp=Date.parse(current.last_heartbeat_at||"");
       if(Number.isFinite(stamp)&&now-stamp>=recoverAfterMs){
         status.textContent="⚠ À récupérer";
